@@ -175,10 +175,8 @@ button { font: inherit; color: inherit; }
   overflow-y: auto;
 }
 .onb-hero { text-align: center; margin-bottom: 28px; }
-.emblem { width: 96px; height: 96px; margin: 0 auto 18px; filter: drop-shadow(0 10px 24px color-mix(in srgb, var(--brand) 40%, transparent)); }
-.emblem svg { width: 100%; height: 100%; }
-.emblem-shield { fill: var(--brand); }
-.emblem-star { fill: var(--gold); }
+.emblem { display: block; width: auto; height: 132px; margin: 0 auto 18px; filter: drop-shadow(0 10px 24px rgba(0,0,0,.22)); }
+@media (max-height: 640px) { .emblem { height: 96px; } }
 .onb-title { margin: 0; font-size: 32px; font-weight: 800; letter-spacing: -.02em; }
 .onb-sub { margin: 8px auto 0; max-width: 34ch; color: var(--text-2); }
 .onb-form { padding: 20px; }

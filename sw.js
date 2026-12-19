@@ -1,6 +1,6 @@
 /* Offline cache: network-first for pages, cache-first for static assets. Bump VERSION on every release. */
-var VERSION = "qpan-v1";
-var ASSETS = ["./", "index.html", "css/style.css", "js/questions.js", "js/app.js", "assets/icon.svg", "manifest.webmanifest"];
+var VERSION = "qpan-v2";
+var ASSETS = ["./", "index.html", "css/style.css", "js/questions.js", "js/app.js", "assets/logo.png", "assets/favicon.png", "manifest.webmanifest"];
 
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(ASSETS); }).then(function () { return self.skipWaiting(); }));
