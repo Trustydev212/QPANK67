@@ -9,7 +9,8 @@
     learn: { label: "Học thông minh", timer: 0, lives: 0, powerups: false, ranked: false, explain: true },
     practice: { label: "Luyện tập", timer: 0, lives: 0, powerups: false, ranked: false, explain: true },
     exam: { label: "Thi thử", count: 30, timer: 30, lives: 0, powerups: false, ranked: true, explain: true },
-    survival: { label: "Sinh tồn", count: Infinity, timer: 20, lives: 3, powerups: true, ranked: true, explain: true }
+    survival: { label: "Sinh tồn", count: Infinity, timer: 20, lives: 3, powerups: true, ranked: true, explain: true },
+    trap: { label: "Soi bẫy", timer: 0, lives: 0, powerups: false, ranked: false, explain: true }
   };
   var POINTS = { base: 100, speedMax: 50, comboStep: 10, comboCap: 50 };
   var POWERUPS = [
@@ -243,7 +244,6 @@
     history.pushState({ app: 2 }, "");
     if (modalOpen) { if ($("#modal").dataset.dismissible !== "0") closeModal(false); return; }
     if (current === "quiz") confirmQuit();
-    else if (current === "cards") confirmCardsQuit();
     else if (current === "wrongbook") show("home");
     else if (current === "review") show("result");
     else if (current === "leaderboard") show(lbFrom);
@@ -364,10 +364,12 @@
   var mastery = Store.get(KEYS.mastery, {}) || {};
   if (typeof mastery !== "object" || Array.isArray(mastery)) mastery = {};
 
-  function recordMastery(id, ok) {
+  // conf: "guess" (a lucky hit does not count as known) or "sure" (a confident miss is flagged as a trap).
+  function recordMastery(id, ok, conf) {
     var m = mastery[id] || { b: 0, d: 0, n: 0, w: 0 };
     m.n++;
-    if (ok) m.b = Math.min(5, m.b + 1); else { m.b = 0; m.w++; }
+    if (ok && conf === "guess") { m.g = (m.g || 0) + 1; m.d = Date.now() + REVIEW_AFTER[1]; mastery[id] = m; Store.set(KEYS.mastery, mastery); return m; }
+    if (ok) m.b = Math.min(5, m.b + 1); else { m.b = 0; m.w++; if (conf === "sure") m.t = (m.t || 0) + 1; }
     m.d = Date.now() + REVIEW_AFTER[m.b];
     mastery[id] = m;
     Store.set(KEYS.mastery, mastery);
@@ -412,6 +414,25 @@
   }
 
   /* ------------------------------------------------------------------
+   * Soi bẫy: the distractor that reads most like the right answer
+   * ------------------------------------------------------------------ */
+  var TRAP_MIN = 0.5;
+  function isAll(s) { return /^(cả|tất cả)\b/i.test(String(s || "").trim()); }
+  function trapOf(q) {
+    if (q._trap) return q._trap;
+    var right = q.options[q.answer], best = -1, r = 0;
+    if (isAll(right)) return (q._trap = { all: true, i: -1, r: 1 });
+    q.options.forEach(function (o, i) {
+      if (i === q.answer || isAll(o)) return;
+      var d = wordDiff(o, right), x = d ? d.ratio : 0;
+      if (x > r) { r = x; best = i; }
+    });
+    return (q._trap = { all: false, i: best, r: r });
+  }
+  function hasTrap(q) { var t = trapOf(q); return t.all || (t.i >= 0 && t.r >= TRAP_MIN); }
+  function trapPool(id) { return topicPool(id).filter(hasTrap); }
+
+  /* ------------------------------------------------------------------
    * Home
    * ------------------------------------------------------------------ */
   function getStats() { return Object.assign({ answered: 0, correct: 0, games: 0 }, Store.get(KEYS.stats, {})); }
@@ -439,11 +460,11 @@
     $("#bankInfo").textContent = BANK.length + " câu hỏi · " + DATA.topics.length + " chuyên đề" + (DATA.source ? " · " + DATA.source : "");
   }
 
-  $$(".mode[data-mode]").forEach(function (b) {
+  $$("[data-mode]").forEach(function (b) {
     b.addEventListener("click", function () {
       var m = b.getAttribute("data-mode");
       if (!BANK.length) { toast("Chưa có câu hỏi nào."); return; }
-      if (m === "practice" || m === "learn") { setupMode = m; renderSetup(); show("setup"); }
+      if (m === "practice" || m === "learn" || m === "trap") { setupMode = m; renderSetup(); show("setup"); }
       else startGame(m, BANK);
     });
   });
@@ -457,29 +478,31 @@
   var setupMode = "practice";
   function topicPool(id) { return id === "all" ? BANK : BANK.filter(function (q) { return q.topic === id; }); }
   function renderSetup() {
-    var learn = setupMode === "learn" || setupMode === "cards";
-    var cardsMode = setupMode === "cards";
+    var trapMode = setupMode === "trap";
+    var learn = setupMode === "learn" || trapMode;
     if (prefs.topic !== "all" && !TOPIC_MAP[prefs.topic]) prefs.topic = "all";
-    $("#setupTitle").textContent = cardsMode ? "Thẻ ghi nhớ" : learn ? "Học thông minh" : "Luyện tập";
+    if (trapMode && !trapPool(prefs.topic).length) prefs.topic = "all";
+    var poolOf = trapMode ? trapPool : topicPool;
+    $("#setupTitle").textContent = trapMode ? "Soi bẫy" : learn ? "Học thông minh" : "Luyện tập";
     $("#shuffleRow").hidden = learn;
     $("#setupHint").hidden = !learn;
-    $("#setupHint").textContent = cardsMode ? "Đọc câu hỏi, tự nhớ đáp án rồi lật thẻ. Chấm “Đã nhớ” hoặc “Chưa nhớ”; thẻ chưa nhớ sẽ quay lại sau vài thẻ. Thẻ ưu tiên câu hay sai và câu đến hạn ôn." : "Mỗi câu trả lời đúng sẽ được hẹn ôn lại sau 10 phút, 1, 3, 7 rồi 21 ngày. Trả lời đúng 3 lần liên tiếp là “đã thuộc”. Câu sai được hỏi lại sau vài câu.";
+    $("#setupHint").textContent = trapMode ? "Mỗi câu chỉ còn 2 phương án: đáp án đúng và phương án bẫy giống nó nhất, thường chỉ khác vài chữ. Chọn xong sẽ thấy ngay chữ khác nhau. Câu dạng “Cả A và B” vẫn giữ đủ phương án." : "Trước khi chọn, cho biết bạn chắc chắn hay chỉ đoán. Đoán trúng chưa tính là thuộc, chắc chắn mà sai sẽ được đánh dấu bẫy và hỏi lại sớm. Câu đúng được hẹn ôn sau 10 phút, 1, 3, 7 rồi 21 ngày.";
     var items = [{ id: "all", short: "Trộn tất cả chuyên đề", name: "Ngẫu nhiên mọi chuyên đề", icon: "grid", tone: "gold" }].concat(DATA.topics);
     $("#topicList").innerHTML = items.map(function (t) {
-      var n = topicCount(t.id);
+      var n = poolOf(t.id).length;
       if (!n) return "";
       var on = prefs.topic === t.id;
-      var sm = masterySummary(topicPool(t.id));
+      var sm = masterySummary(poolOf(t.id));
       var bar = '<span class="mastery"><span class="mastery-bar"><span class="mastery-fill" style="width:' + (sm.mastered / n * 100) + '%"></span></span></span>';
       return '<button type="button" role="radio" aria-checked="' + on + '" title="' + esc(t.name) + '" class="card topic' + (t.id === "all" ? " topic-all" : "") + (on ? " is-active" : "") + '" data-topic="' + esc(t.id) + '">' +
         '<span class="mode-icon tone-' + esc(t.tone || "green") + '">' + icon(t.icon || "book") + "</span>" +
-        '<span class="topic-body"><span class="topic-name">' + glue(t.short) + '</span><span class="topic-count">' + (learn ? "Thuộc " + sm.mastered + "/" + n : n + " câu") + (t.id === "all" ? " · " + esc(t.name.toLowerCase()) : "") + "</span>" + bar + "</span></button>";
+        '<span class="topic-body"><span class="topic-name">' + glue(t.short) + '</span><span class="topic-count">' + (trapMode ? n + " câu có bẫy" : learn ? "Thuộc " + sm.mastered + "/" + n : n + " câu") + (t.id === "all" ? " · " + esc(t.name.toLowerCase()) : "") + "</span>" + bar + "</span></button>";
     }).join("");
     $$("#topicList .topic").forEach(function (b) {
       b.addEventListener("click", function () { prefs.topic = b.getAttribute("data-topic"); Store.set(KEYS.prefs, prefs); renderSetup(); });
     });
-    var max = topicCount(prefs.topic);
-    var key = learn ? "learnCount" : "count";
+    var max = poolOf(prefs.topic).length;
+    var key = trapMode ? "trapCount" : learn ? "learnCount" : "count";
     var counts = learn ? [10, 20].filter(function (c) { return c < max; }).concat([0]) : [10, 20, 30].filter(function (c) { return c < max; }).concat([0]);
     if (!counts.length) counts = [max];
     if (counts.indexOf(prefs[key]) < 0) prefs[key] = learn ? (counts.indexOf(20) >= 0 ? 20 : 0) : (counts.indexOf(20) >= 0 ? 20 : 0);
@@ -489,7 +512,7 @@
     $$("#countSeg button").forEach(function (b) {
       b.addEventListener("click", function () { prefs[key] = +b.getAttribute("data-count"); Store.set(KEYS.prefs, prefs); renderSetup(); });
     });
-    $("#startLabel").textContent = (cardsMode ? "Bắt đầu lật thẻ · " : learn ? "Bắt đầu học · " : "Bắt đầu · ") + (prefs[key] || max) + (cardsMode ? " thẻ" : " câu");
+    $("#startLabel").textContent = (trapMode ? "Bắt đầu soi · " : learn ? "Bắt đầu học · " : "Bắt đầu · ") + (prefs[key] || max) + " câu";
     $("#shuffleToggle").checked = !!prefs.shuffle;
   }
   $("#shuffleToggle").addEventListener("change", function () { prefs.shuffle = this.checked; Store.set(KEYS.prefs, prefs); });
@@ -499,9 +522,15 @@
     var picked = pickLearn(pool, count || pool.length);
     startGame("learn", picked, { count: picked.length, shuffleOptions: true, topic: topic, keepOrder: true, learnCount: count });
   }
+  function startTrap(topic, count) {
+    var pool = trapPool(topic);
+    if (!pool.length) { toast("Chủ đề này chưa có câu bẫy."); return; }
+    var picked = pickLearn(pool, count || pool.length);
+    startGame("trap", picked, { count: picked.length, shuffleOptions: true, topic: topic, keepOrder: true, trapCount: count });
+  }
   $("#startPractice").addEventListener("click", function () {
     if (setupMode === "learn") return startLearn(prefs.topic, prefs.learnCount);
-    if (setupMode === "cards") return startCards(pickLearn(topicPool(prefs.topic), prefs.learnCount || topicCount(prefs.topic)), prefs.topic);
+    if (setupMode === "trap") return startTrap(prefs.topic, prefs.trapCount);
     var pool = topicPool(prefs.topic);
     if (!pool.length) { toast("Chủ đề này chưa có câu hỏi."); return; }
     startGame("practice", pool, { count: prefs.count || pool.length, shuffleOptions: prefs.shuffle, topic: prefs.topic });
@@ -510,9 +539,15 @@
   /* ------------------------------------------------------------------
    * Game engine
    * ------------------------------------------------------------------ */
-  function prepareQuestion(q, shuffleOptions) {
+  function prepareQuestion(q, shuffleOptions, mode) {
     var order = q.options.map(function (_, i) { return i; });
-    if (shuffleOptions && !q.fixed) order = shuffle(order);
+    var trap = null;
+    if (mode === "trap") {
+      trap = trapOf(q);
+      // "Cả A và B" names letters, so those keep every option in the original order.
+      if (!trap.all && trap.i >= 0) order = shuffle([q.answer, trap.i]);
+      else trap = { all: true, i: -1 };
+    } else if (shuffleOptions && !q.fixed) order = shuffle(order);
     return {
       src: q,
       options: order.map(function (i) { return q.options[i]; }),
@@ -521,7 +556,8 @@
       picked: null,
       correct: false,
       points: 0,
-      removed: []
+      removed: [],
+      trap: trap
     };
   }
 
@@ -530,11 +566,11 @@
     var cfg = MODES[mode];
     var count = Math.min(opts.count || cfg.count || pool.length, pool.length);
     var shuffleOptions = opts.shuffleOptions !== false;
-    var qs = (opts.keepOrder ? pool.slice() : shuffle(pool)).slice(0, count).map(function (q) { return prepareQuestion(q, shuffleOptions); });
+    var qs = (opts.keepOrder ? pool.slice() : shuffle(pool)).slice(0, count).map(function (q) { return prepareQuestion(q, shuffleOptions, mode); });
     game = {
       mode: mode, cfg: cfg, qs: qs, i: 0, score: 0, streak: 0, bestStreak: 0,
       lives: cfg.lives, locked: false, deadline: 0, limit: cfg.timer, startedAt: Date.now(),
-      boost: false, shield: false, opts: opts, finished: false,
+      boost: false, shield: false, opts: opts, finished: false, conf: "sure",
       masteredBefore: mode === "learn" ? masterySummary(topicPool(opts.topic || "all")).mastered : 0,
       pu: {}
     };
@@ -551,8 +587,18 @@
   function renderHud() {
     $("#scoreVal").textContent = fmt(game.score);
     var combo = $("#hudCombo");
-    combo.hidden = game.streak < 2;
-    $("#comboVal").textContent = "x" + game.streak;
+    if (!combo.classList.contains("is-out")) combo.hidden = game.streak < 2;
+    var tier = game.streak >= 2 ? tierOf(game.streak) : 0;
+    if (combo.getAttribute("data-tier") !== String(tier)) {
+      combo.setAttribute("data-tier", String(tier));
+      $("#comboFlame").innerHTML = flameSvg(tier === 3);
+    }
+    combo.className = "hud-item hud-combo" + (tier ? " t" + tier : "") + (combo.classList.contains("is-out") ? " is-out" : "");
+    if (!combo.classList.contains("is-out")) {
+      if ($("#comboVal").textContent !== "x" + game.streak && game.streak >= 2) { combo.classList.remove("bump"); void combo.offsetWidth; combo.classList.add("bump"); }
+      $("#comboVal").textContent = "x" + game.streak;
+    }
+    setHeat(game.streak >= 5 ? tierOf(game.streak) : 0);
     if (game.cfg.lives) {
       var h = "";
       for (var i = 0; i < game.cfg.lives; i++) h += icon("heart", i < game.lives ? "is-full" : "is-lost");
@@ -591,6 +637,14 @@
     if (again) again.hidden = !cq.again;
     $("#explain").hidden = true;
     $("#nextBtn").hidden = true;
+    $("#nextBtn").classList.remove("is-auto");
+    clearTimeout(autoNext);
+    clearPops();
+    setConf("sure");
+    $("#conf").hidden = game.mode !== "learn";
+    var th = $("#trapHint");
+    th.hidden = game.mode !== "trap";
+    if (game.mode === "trap") th.innerHTML = icon("scan", "i-sm") + "<span>" + (cq.trap && cq.trap.all ? "Câu dạng “Cả…”: kiểm tra từng phương án trước khi chọn" : "Hai phương án gần như giống nhau. Soi kỹ từng chữ!") + "</span>";
 
     var box = $("#options");
     box.innerHTML = cq.options.map(function (o, i) {
@@ -604,6 +658,23 @@
 
     if (game.cfg.timer) startTimer(game.limit);
   }
+
+  function setConf(c) {
+    if (game) game.conf = c;
+    $$("#conf button").forEach(function (b) {
+      var on = b.getAttribute("data-conf") === c;
+      b.classList.toggle("is-active", on);
+      b.setAttribute("aria-checked", String(on));
+    });
+  }
+  $$("#conf button").forEach(function (b) {
+    b.addEventListener("click", function () { if (game && !game.locked) { setConf(b.getAttribute("data-conf")); beep("tick"); } });
+  });
+  var autoNext = 0;
+  function cancelAuto() { if (autoNext) { clearTimeout(autoNext); autoNext = 0; $("#nextBtn").classList.remove("is-auto"); } }
+  $("#quizBody").addEventListener("pointerdown", function (e) { if (!e.target.closest("#nextBtn")) cancelAuto(); });
+  $("#quizBody").addEventListener("touchmove", cancelAuto, { passive: true });
+  $("#quizBody").addEventListener("wheel", cancelAuto, { passive: true });
 
   $("#options").addEventListener("click", function (e) {
     var btn = e.target.closest(".opt");
@@ -662,6 +733,8 @@
 
     cq.picked = picked;
     cq.correct = picked === cq.answer;
+    cq.conf = game.mode === "learn" && picked >= 0 ? game.conf : null;
+    var hadStreak = game.streak;
     var gained = 0;
     var shielded = false;
 
@@ -689,17 +762,20 @@
 
     // Spaced repetition record (timeouts count as wrong; skips are not recorded).
     var wasWrong = picked !== -2 && inWrongBook(cq.src.id);
-    var mrec = picked === -2 ? null : recordMastery(cq.src.id, cq.correct);
+    var mrec = picked === -2 ? null : recordMastery(cq.src.id, cq.correct, cq.conf);
     cq.wb = null;
     if (picked !== -2) {
-      if (cq.correct && wasWrong) { game.cleared = (game.cleared || 0) + 1; cq.wb = { cleared: true, left: wrongList().length }; }
+      if (cq.correct && wasWrong && !inWrongBook(cq.src.id)) { game.cleared = (game.cleared || 0) + 1; cq.wb = { cleared: true, left: wrongList().length }; }
+      else if (cq.correct && wasWrong) cq.wb = { lucky: true };
       else if (!cq.correct && !wasWrong) cq.wb = { added: true };
     }
-    if (game.mode === "learn" && !cq.correct && (cq.tries || 0) < 2) {
-      var redo = prepareQuestion(cq.src, true);
+    var maxTries = game.mode === "learn" ? 2 : game.mode === "trap" ? 1 : 0;
+    if (!cq.correct && (cq.tries || 0) < maxTries) {
+      var redo = prepareQuestion(cq.src, true, game.mode);
       redo.again = true; redo.tries = (cq.tries || 0) + 1;
-      game.qs.splice(Math.min(game.i + 4, game.qs.length), 0, redo);
+      game.qs.splice(Math.min(game.i + (cq.conf === "sure" ? 2 : game.mode === "trap" ? 3 : 4), game.qs.length), 0, redo);
     }
+    if (!cq.correct && !shielded && hadStreak >= 3) extinguish(hadStreak);
 
     // Paint options
     $$("#options .opt").forEach(function (b) {
@@ -726,6 +802,12 @@
     var last = game.i >= game.qs.length - 1;
     last = game.i >= game.qs.length - 1;
     $("#nextLabel").textContent = over || last ? "Xem kết quả" : "Câu tiếp theo";
+    // Soi bẫy keeps a fast pace: a right answer moves on by itself unless the player touches the screen.
+    if (game.mode === "trap" && cq.correct && !over && !last) {
+      var nb = $("#nextBtn");
+      nb.classList.remove("is-auto"); void nb.offsetWidth; nb.classList.add("is-auto");
+      autoNext = setTimeout(function () { autoNext = 0; nb.classList.remove("is-auto"); next(); }, 1800);
+    }
     $("#nextBtn").hidden = false;
     renderHud();
     renderPowerups();
@@ -780,16 +862,34 @@
   function feedbackHtml(cq, picked, gained, shielded, mrec) {
     var right = cq.options[cq.answer];
     var html;
-    if (cq.correct) {
-      html = '<div class="fb-banner fb-ok">' + icon("check-circle") + "<div><strong>Chính xác!</strong><span>" +
-        (game.streak >= 2 ? "Chuỗi " + game.streak + " câu đúng liên tiếp" : "Bạn đã chọn đúng đáp án " + LETTERS[cq.answer]) + "</span></div>" +
+    var two = game.mode === "trap" && cq.trap && !cq.trap.all;
+    if (cq.correct && cq.conf === "guess") {
+      html = '<div class="fb-banner fb-ok fb-guess">' + icon("check-circle") + "<div><strong>Đúng, nhưng là đoán</strong><span>Chưa tính là thuộc, câu này sẽ được hỏi lại sớm</span></div>" +
+        (gained ? '<span class="fb-pts">+' + fmt(gained) + "</span>" : "") + "</div>";
+    } else if (cq.correct) {
+      html = '<div class="fb-banner fb-ok">' + icon("check-circle") + "<div><strong>" + (two ? "Tinh mắt!" : "Chính xác!") + "</strong><span>" +
+        (game.streak >= 2 ? "Chuỗi " + game.streak + " câu đúng liên tiếp" : two ? "Bạn đã không mắc bẫy" : "Bạn đã chọn đúng đáp án " + LETTERS[cq.answer]) + "</span></div>" +
         (gained ? '<span class="fb-pts">+' + fmt(gained) + "</span>" : "") + "</div>";
     } else if (picked === -2) {
       html = '<div class="fb-banner">' + icon("skip") + "<div><strong>Đã bỏ qua</strong><span>Đáp án đúng là " + LETTERS[cq.answer] + "</span></div></div>";
     } else if (picked === -1) {
       html = '<div class="fb-banner fb-bad">' + icon("clock") + "<div><strong>Hết giờ!</strong><span>" + (shielded ? "Khiên đã bảo vệ bạn. " : "") + "Đáp án đúng là " + LETTERS[cq.answer] + "</span></div></div>";
+    } else if (cq.conf === "sure") {
+      html = '<div class="fb-banner fb-bad fb-trap">' + icon("alert") + "<div><strong>" + (two ? "Dính bẫy!" : "Bẫy nguy hiểm!") + "</strong><span>Bạn chắc chắn nhưng chọn sai. Câu này được đánh dấu và hỏi lại sớm</span></div></div>";
     } else {
-      html = '<div class="fb-banner fb-bad">' + icon("x-circle") + "<div><strong>Chưa đúng</strong><span>Bạn chọn " + LETTERS[picked] + ", đáp án đúng là " + LETTERS[cq.answer] + (shielded ? ". Khiên đã bảo vệ bạn" : "") + "</span></div></div>";
+      html = '<div class="fb-banner fb-bad">' + icon("x-circle") + "<div><strong>" + (two ? "Dính bẫy!" : "Chưa đúng") + "</strong><span>Bạn chọn " + LETTERS[picked] + ", đáp án đúng là " + LETTERS[cq.answer] + (shielded ? ". Khiên đã bảo vệ bạn" : "") + "</span></div></div>";
+    }
+
+    if (two) {
+      var trapText = cq.src.options[cq.trap.i], dd = wordDiff(trapText, right);
+      var hasDiff = dd && dd.keepB.some(function (x) { return !x; });
+      html += '<div class="fb-block fb-cmp"><div class="fb-label">' + icon("scan", "i-sm") + "Soi chỗ khác nhau</div>" +
+        '<div class="cmp-row cmp-ok"><span class="cmp-tag">' + icon("check", "i-xs") + "Đúng</span><div>" + (hasDiff ? markup(dd.B, dd.keepB, "mark") : esc(right)) + "</div></div>" +
+        '<div class="cmp-row cmp-bad"><span class="cmp-tag">' + icon("x", "i-xs") + "Bẫy</span><div>" + (hasDiff ? markup(dd.A, dd.keepA, "del") : esc(trapText)) + "</div></div></div>";
+      var key = cq.src.key && !/(^|[^A-Za-zÀ-ỹ])[A-F](?=$|[^A-Za-zÀ-ỹ])/.test(cq.src.key) ? cq.src.key : "";
+      if (key) html += '<div class="fb-block fb-tip"><div class="fb-label">' + icon("lightbulb", "i-sm") + "Ghi nhớ</div>" + esc(key) + "</div>";
+      if (cq.wb && cq.wb.cleared) html += '<div class="fb-wb is-cleared">' + icon(cq.wb.left ? "notebook" : "trophy", "i-sm") + "<span><strong>" + (cq.wb.left ? "Đã gỡ khỏi Sổ câu sai" : "Tuyệt vời! Sổ câu sai đã trống") + "</strong>" + (cq.wb.left ? "Còn " + cq.wb.left + " câu cần ôn lại" : "Bạn đã sửa hết mọi câu từng làm sai") + "</span></div>";
+      return html;
     }
 
     if (!cq.correct) {
@@ -818,11 +918,13 @@
       html += '<div class="fb-wb is-cleared">' + icon(cq.wb.left ? "notebook" : "trophy", "i-sm") + "<span><strong>" +
         (cq.wb.left ? "Đã gỡ khỏi Sổ câu sai" : "Tuyệt vời! Sổ câu sai đã trống") + "</strong>" +
         (cq.wb.left ? "Còn " + cq.wb.left + " câu cần ôn lại" : "Bạn đã sửa hết mọi câu từng làm sai") + "</span></div>";
+    } else if (cq.wb && cq.wb.lucky) {
+      html += '<div class="fb-wb">' + icon("notebook", "i-sm") + "<span><strong>Vẫn giữ trong Sổ câu sai</strong>Đoán trúng chưa được tính. Chọn “Chắc chắn” và trả lời đúng để gỡ câu này</span></div>";
     } else if (cq.wb && cq.wb.added) {
       html += '<div class="fb-wb">' + icon("notebook", "i-sm") + "<span><strong>Đã ghi vào Sổ câu sai</strong>Làm lại đúng một lần là câu này được gỡ khỏi sổ</span></div>";
     }
     if (mrec && game.mode === "learn") {
-      html += '<div class="fb-small">Mức nhớ' + dots(mrec.b) + " · " + (cq.correct ? reviewText(mrec) : "câu này sẽ được hỏi lại sau vài câu") + "</div>";
+      html += '<div class="fb-small">Mức nhớ' + dots(mrec.b) + " · " + (cq.correct ? (cq.conf === "guess" ? "đoán trúng, ôn lại sau 10 phút" : reviewText(mrec)) : "câu này sẽ được hỏi lại sau vài câu") + "</div>";
     }
     return html;
   }
@@ -862,11 +964,63 @@
     beep("power");
     setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 1500);
   }
-  function streakPop(n) { popBanner("flame", "Chuỗi " + n + " câu đúng!"); }
+  // 2.5D flame: three layered, separately flickering tongues with a glossy highlight.
+  function flameSvg(blue) {
+    var p = blue ? "fxB" : "fxR";
+    return '<svg viewBox="0 0 64 80" aria-hidden="true">' +
+      '<ellipse class="fb-glow" cx="32" cy="76" rx="20" ry="4" fill="' + (blue ? "#38bdf8" : "#ff7a18") + '"/>' +
+      '<path class="fo" fill="url(#' + p + 'o)" d="M32 2C36 16 52 24 54 44C56 62 46 78 32 78C18 78 8 66 10 50C11 40 18 34 20 24C24 32 26 36 30 38C28 26 28 14 32 2Z"/>' +
+      '<path class="fm" fill="url(#' + p + 'm)" d="M33 22C36 32 46 40 46 54C46 68 40 76 32 76C24 76 18 69 18 58C18 50 23 45 25 38C28 44 30 46 32 47C30 38 30 30 33 22Z"/>' +
+      '<path class="fc" fill="url(#' + p + 'c)" d="M32 46C35 52 40 56 40 64C40 71 36 76 32 76C28 76 24 72 24 66C24 60 29 56 32 46Z"/>' +
+      '<path class="fh" fill="#fff" opacity=".35" d="M22 44C21 36 25 31 27 27C27 33 25 38 26 44C25.5 47 22.5 47 22 44Z"/></svg>';
+  }
+  function tierOf(n) { return n >= 10 ? 3 : n >= 5 ? 2 : 1; }
+  var STREAK_WORDS = { 3: "Khởi động!", 5: "Đang nóng!", 10: "Bùng cháy!", 15: "Không thể cản!", 20: "Huyền thoại!" };
+  function streakPop(n) {
+    var s = $('[data-screen="quiz"]');
+    $$(".streak-pop, .fx-pop", s).forEach(function (o) { o.parentNode.removeChild(o); });
+    var tier = tierOf(n);
+    var el = document.createElement("div");
+    el.className = "fx-pop t" + tier;
+    el.setAttribute("role", "status");
+    var embers = "";
+    for (var i = 0; i < 10; i++) {
+      embers += '<i class="ember" style="--x:' + Math.round(Math.random() * 160 - 80) + "px;--d:" + (Math.random() * 0.5).toFixed(2) + "s;--s:" + (3 + Math.round(Math.random() * 4)) + 'px"></i>';
+    }
+    el.innerHTML = '<span class="fx-pop-glow"></span><span class="fx-flame fx-big">' + flameSvg(tier === 3) + "</span>" +
+      '<span class="fx-pop-txt"><b>' + n + "</b><span>câu đúng liên tiếp</span><em>" + (STREAK_WORDS[n] || "Rực lửa!") + "</em></span>" + embers;
+    s.appendChild(el);
+    beep("power");
+    buzz([20, 30, 20]);
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 1900);
+  }
+  // A broken streak of 3+ puffs out in the HUD.
+  function clearPops() { $$('[data-screen="quiz"] .fx-pop, [data-screen="quiz"] .streak-pop').forEach(function (o) { o.parentNode.removeChild(o); }); }
+  function extinguish(n) {
+    clearPops();
+    var c = $("#hudCombo");
+    c.hidden = false;
+    c.classList.remove("is-out"); void c.offsetWidth; c.classList.add("is-out");
+    $("#comboVal").textContent = "x" + n;
+    setTimeout(function () { c.classList.remove("is-out"); if (!game || game.streak < 2) c.hidden = true; if (game) renderHud(); }, 900);
+    setHeat(0);
+  }
+  function setHeat(t) {
+    var h = $("#heat");
+    h.className = "heat" + (t ? " h" + t : "");
+  }
 
   function floatPoints(text) {
     var f = $("#floatPoints");
     f.textContent = text;
+    // Sit just right of the last visible HUD chip (score, streak flame, lives) so it never covers them.
+    var scrRect = $('[data-screen="quiz"]').getBoundingClientRect(), right = 0, top = 0;
+    $$(".hud > .hud-item").forEach(function (el) {
+      if (el.hidden) return;
+      var r = el.getBoundingClientRect();
+      if (r.width && r.right > right) { right = r.right; top = r.top + r.height / 2; }
+    });
+    if (right) { f.style.left = Math.round(right - scrRect.left + 8) + "px"; f.style.top = Math.round(top - scrRect.top) + "px"; }
     f.classList.remove("go"); void f.offsetWidth; f.classList.add("go");
   }
 
@@ -1000,7 +1154,7 @@
 
     lastResult = { entry: entry || null, mode: game.mode, qs: game.qs, score: game.score, correct: correct, total: total, acc: acc, rank: rank, opts: game.opts, pool: null };
 
-    $("#resultMode").textContent = game.cfg.label + ((game.mode === "practice" || game.mode === "learn") && game.opts.topic && TOPIC_MAP[game.opts.topic] ? " · " + TOPIC_MAP[game.opts.topic].short : "");
+    $("#resultMode").textContent = game.cfg.label + ((game.mode === "practice" || game.mode === "learn" || game.mode === "trap") && game.opts.topic && TOPIC_MAP[game.opts.topic] ? " · " + TOPIC_MAP[game.opts.topic].short : "");
     var title, badge = "trophy", low = false;
     if (game.mode === "survival" && game.lives <= 0) { title = "Hết mạng!"; badge = "heart"; low = acc < 50; }
     else if (acc >= 90) title = "Xuất sắc!";
@@ -1078,6 +1232,7 @@
   $("#againBtn").addEventListener("click", function () {
     if (!lastResult) return show("home");
     if (lastResult.opts.fromWrong) return startWrongQuiz();
+    if (lastResult.mode === "trap") return startTrap(lastResult.opts.topic || "all", lastResult.opts.trapCount);
     if (lastResult.mode === "learn") return startLearn(lastResult.opts.topic || "all", lastResult.opts.learnCount);
     if (lastResult.mode === "practice") {
       var pool = lastResult.opts.topic && lastResult.opts.topic !== "all" ? BANK.filter(function (q) { return q.topic === lastResult.opts.topic; }) : BANK;
@@ -1338,7 +1493,7 @@
   function inWrongBook(id) { var m = mastery[id]; return !!(m && m.w > 0 && m.b === 0); }
   function wrongList() {
     return BANK.filter(function (q) { return inWrongBook(q.id); })
-      .sort(function (a, b) { var ma = mastery[a.id], mb = mastery[b.id]; return mb.w - ma.w || ma.b - mb.b || mb.d - ma.d; });
+      .sort(function (a, b) { var ma = mastery[a.id], mb = mastery[b.id]; return (mb.t ? 1 : 0) - (ma.t ? 1 : 0) || mb.w - ma.w || mb.d - ma.d; });
   }
   function renderWrongBook() {
     var list = wrongList();
@@ -1352,7 +1507,7 @@
     $("#wbList").innerHTML = '<div class="card wb-summary"><span class="mode-icon tone-red">' + icon("notebook") + "</span><div><strong>" + list.length + "</strong><span> câu cần ôn lại · sắp xếp theo số lần sai</span></div></div>" +
       list.map(function (q) {
         var m = mastery[q.id], t = TOPIC_MAP[q.topic];
-        return '<article class="card rv wb-item"><div class="rv-head"><span>' + esc(t ? t.short : "") + '</span><span class="wb-times">Sai ' + m.w + " lần</span></div>" +
+        return '<article class="card rv wb-item"><div class="rv-head"><span>' + esc(t ? t.short : "") + '</span>' + (m.t ? '<span class="wb-trap">' + icon("alert", "i-xs") + "Chắc mà sai</span>" : "") + '<span class="wb-times">Sai ' + m.w + " lần</span></div>" +
           '<p class="rv-q">' + esc(q.q) + "</p>" +
           '<div class="rv-a ok">' + icon("check") + "<span>" + esc(q.options[q.answer]) + "</span></div>" +
           (q.why ? '<p class="rv-why">' + esc(q.why) + "</p>" : "") +
@@ -1366,138 +1521,10 @@
     startGame("learn", list, { count: list.length, shuffleOptions: true, topic: "all", keepOrder: true, learnCount: list.length, fromWrong: true });
   }
   $("#wbQuiz").addEventListener("click", startWrongQuiz);
-  $("#wbCards").addEventListener("click", function () {
+  $("#wbTrap").addEventListener("click", function () {
     var list = wrongList().slice(0, 20);
-    if (list.length) startCards(list, "all", true);
+    if (list.length) startGame("trap", list, { count: list.length, shuffleOptions: true, topic: "all", keepOrder: true, fromWrong: true });
   });
-
-  /* ------------------------------------------------------------------
-   * Flashcards: recall first, then self-grade; "not yet" cards come back
-   * ------------------------------------------------------------------ */
-  var deck = null;
-  $("#openCards").addEventListener("click", function () { setupMode = "cards"; renderSetup(); show("setup"); });
-  function startCards(list, topic, fromWrong) {
-    if (!list.length) { toast("Chưa có thẻ nào."); return; }
-    deck = { cards: list.map(function (q) { return { q: q, again: false, tries: 0 }; }), i: 0, open: false, yes: 0, no: 0, topic: topic, firstTotal: list.length, cleared: 0, fromWrong: !!fromWrong };
-    show("cards");
-    renderCard();
-  }
-  function renderCard() {
-    var c = deck.cards[deck.i], q = c.q, t = TOPIC_MAP[q.topic];
-    deck.open = false;
-    $("#cardsCounter").textContent = (deck.i + 1) + "/" + deck.cards.length;
-    $("#cardsFill").style.width = (deck.i / deck.cards.length * 100) + "%";
-    $("#cardTopic").textContent = t ? t.short : "";
-    $("#cardAgain").hidden = !c.again;
-    $("#cardQ").textContent = q.q;
-    $("#cardBack").hidden = true;
-    $("#cardBack").innerHTML = "";
-    var f = $("#flashCard");
-    f.className = "flash card";
-    void f.offsetWidth;
-    f.classList.add("is-in");
-    $("#cardFlip").hidden = false;
-    $("#cardRate").hidden = true;
-    $("#cardsBody").scrollTop = 0;
-  }
-  function flipCard() {
-    if (!deck || deck.open) return;
-    deck.open = true;
-    var q = deck.cards[deck.i].q;
-    var html = '<div class="flash-ans"><b>' + LETTERS[q.answer] + ".</b>" + esc(q.options[q.answer]) + "</div>";
-    if (q.why || q.key) html += '<div class="fb-block fb-tip"><div class="fb-label">' + icon("lightbulb", "i-sm") + "Vì sao đúng</div>" + esc(q.why) + (q.key ? '<div class="fb-small fb-key">Ghi nhớ: ' + esc(q.key) + "</div>" : "") + "</div>";
-    if (q.note) html += '<div class="fb-block fb-tip"><div class="fb-label">' + icon("info", "i-sm") + "Ghi chú</div>" + esc(q.note) + "</div>";
-    $("#cardBack").innerHTML = html;
-    $("#cardBack").hidden = false;
-    $("#flashCard").classList.add("is-open");
-    $("#cardFlip").hidden = true;
-    $("#cardRate").hidden = false;
-    beep("tick");
-    setTimeout(function () { try { $("#cardBack").scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) { /* ignore */ } }, 60);
-  }
-  function rateCard(ok) {
-    if (!deck || !deck.open) return;
-    var c = deck.cards[deck.i];
-    var wasWrong = inWrongBook(c.q.id);
-    recordMastery(c.q.id, ok);
-    if (ok) {
-      deck.yes++; beep("ok"); buzz(12);
-      if (wasWrong) {
-        deck.cleared++;
-        var left = wrongList().length;
-        if (left) popBanner("notebook", "Gỡ khỏi Sổ câu sai · còn " + left, "is-green", "cards");
-        else popBanner("trophy", "Sổ câu sai đã sạch!", "is-gold", "cards");
-      }
-    }
-    else {
-      deck.no++;
-      if (c.tries < 2) deck.cards.splice(Math.min(deck.i + 4, deck.cards.length), 0, { q: c.q, again: true, tries: c.tries + 1 });
-    }
-    var f = $("#flashCard");
-    f.classList.add(ok ? "is-out-right" : "is-out-left");
-    deck.open = false;
-    setTimeout(function () {
-      if (!deck) return;
-      if (deck.i >= deck.cards.length - 1) return finishCards();
-      deck.i++;
-      renderCard();
-    }, 220);
-  }
-  function finishCards() {
-    var d = deck;
-    var notYet = [];
-    d.cards.forEach(function (c) { var m = mastery[c.q.id]; if (m && m.b === 0 && notYet.indexOf(c.q) < 0) notYet.push(c.q); });
-    var wbLeft = wrongList().length, wbAll = d.fromWrong && !wbLeft;
-    beep("end");
-    show("home");
-    deck = null;
-    openModal({
-      icon: wbAll ? "trophy" : "cards", tone: wbAll || (d.cleared && !notYet.length) ? "green" : "blue",
-      title: wbAll ? "Sổ câu sai đã sạch!" : "Xong " + d.firstTotal + " thẻ",
-      body: "<p>Đã nhớ " + d.yes + " lượt · chưa nhớ " + d.no + " lượt.</p>" +
-        (d.cleared ? "<p><strong>Chúc mừng!</strong> Bạn đã gỡ " + d.cleared + " câu khỏi Sổ câu sai" + (wbAll ? ", sổ giờ đã trống." : ", còn " + wbLeft + " câu.") + "</p>" : "") +
-        (notYet.length ? "<p>" + notYet.length + " thẻ vẫn chưa nhớ đã được ghi vào Sổ câu sai.</p>" : "<p>Bạn đã nhớ hết các thẻ trong lượt này.</p>"),
-      actions: (notYet.length ? [{ label: "Học lại " + notYet.length + " thẻ chưa nhớ", cls: "btn-primary", icon: "rotate", onClick: function () { setTimeout(function () { startCards(notYet, d.topic, d.fromWrong); }, 0); } }] : [])
-        .concat([{ label: "Lượt thẻ mới", cls: notYet.length ? "btn-ghost" : "btn-primary", icon: "cards", onClick: function () { setTimeout(function () { startCards(pickLearn(topicPool(d.topic), d.firstTotal), d.topic); }, 0); } },
-          { label: "Về trang chủ", cls: "btn-text" }])
-    });
-  }
-  function confirmCardsQuit() {
-    if (!deck) return show("home");
-    openModal({
-      icon: "alert", tone: "red", title: "Dừng lật thẻ?",
-      body: "<p>Các thẻ đã chấm vẫn được lưu vào tiến độ học.</p>",
-      actions: [
-        { label: "Tiếp tục", cls: "btn-primary" },
-        { label: "Thoát", cls: "btn-ghost", onClick: function () { deck = null; show("home"); } }
-      ]
-    });
-  }
-  $("#cardsQuit").addEventListener("click", confirmCardsQuit);
-  $("#flashCard").addEventListener("click", function (e) { if (!e.target.closest(".flash-back")) flipCard(); });
-  $("#flashCard").addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flipCard(); } });
-  $("#cardFlip").addEventListener("click", flipCard);
-  $("#cardYes").addEventListener("click", function () { rateCard(true); });
-  $("#cardNo").addEventListener("click", function () { rateCard(false); });
-  $("#cardReport").addEventListener("click", function () { if (deck) openReport(deck.cards[deck.i].q); });
-  document.addEventListener("keydown", function (e) {
-    if (current !== "cards" || modalOpen || !deck) return;
-    if (!deck.open && (e.key === " " || e.key === "Enter")) { e.preventDefault(); flipCard(); }
-    else if (deck.open && (e.key === "1" || e.key === "ArrowLeft")) rateCard(false);
-    else if (deck.open && (e.key === "2" || e.key === "ArrowRight")) rateCard(true);
-  });
-  // Swipe left / right on an opened card to grade it.
-  (function () {
-    var x0 = null, y0 = null;
-    var el = $("#flashCard");
-    el.addEventListener("touchstart", function (e) { if (deck && deck.open) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; } }, { passive: true });
-    el.addEventListener("touchend", function (e) {
-      if (x0 === null) return;
-      var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
-      x0 = null;
-      if (Math.abs(dx) > 80 && Math.abs(dx) > Math.abs(dy) * 1.5) rateCard(dx > 0);
-    });
-  })();
 
   /* ------------------------------------------------------------------
    * Boot

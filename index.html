@@ -36,6 +36,16 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+  <svg class="fx-defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="fxRo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb347"/><stop offset=".55" stop-color="#ff5a1f"/><stop offset="1" stop-color="#d7261e"/></linearGradient>
+      <linearGradient id="fxRm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe259"/><stop offset="1" stop-color="#ff8a1f"/></linearGradient>
+      <linearGradient id="fxRc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffbe6"/><stop offset="1" stop-color="#ffd84d"/></linearGradient>
+      <linearGradient id="fxBo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a5f3fc"/><stop offset=".55" stop-color="#3b82f6"/><stop offset="1" stop-color="#4338ca"/></linearGradient>
+      <linearGradient id="fxBm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0f7ff"/><stop offset="1" stop-color="#38bdf8"/></linearGradient>
+      <linearGradient id="fxBc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#bae6fd"/></linearGradient>
+    </defs>
+  </svg>
   <!-- SVG icon sprite (stroke icons, 24x24 grid) -->
   <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
     <defs>
@@ -51,6 +61,8 @@
       <symbol id="i-timer-plus" viewBox="0 0 24 24"><path d="M10 2h4"/><path d="M12 14v-4"/><path d="M10 12h4"/><circle cx="12" cy="14" r="8"/></symbol>
       <symbol id="i-split" viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="18" rx="2"/><rect x="13.5" y="3" width="7.5" height="18" rx="2" stroke-dasharray="3 3"/></symbol>
       <symbol id="i-skip" viewBox="0 0 24 24"><path d="m5 4 10 8-10 8V4z"/><path d="M19 5v14"/></symbol>
+      <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></symbol>
+      <symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="11.5" cy="11.5" r="3.5"/><path d="m14 14 3 3"/></symbol>
       <symbol id="i-flame" viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></symbol>
       <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
       <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
@@ -140,16 +152,16 @@
             <span class="mode-icon tone-gold"><svg class="i"><use href="#i-lightbulb"/></svg></span>
             <span class="mode-body">
               <span class="mode-name">Học thông minh <span class="tag tag-gold">Nhớ lâu</span></span>
-              <span class="mode-desc">Ưu tiên câu hay sai và câu đến hạn ôn. Sai sẽ được hỏi lại ngay trong buổi học.</span>
+              <span class="mode-desc">Ưu tiên câu hay sai và câu đến hạn ôn. Báo mức chắc chắn để không “thuộc nhờ may”.</span>
               <span class="mastery"><span class="mastery-bar"><span class="mastery-fill" id="learnFill"></span></span><span class="mastery-txt" id="learnTxt">Đã thuộc 0 câu</span></span>
             </span>
             <svg class="i muted"><use href="#i-chevron-right"/></svg>
           </button>
           <div class="tools">
-            <button class="card tool" type="button" id="openCards">
-              <span class="mode-icon tone-blue"><svg class="i"><use href="#i-cards"/></svg></span>
-              <span class="tool-name">Thẻ ghi nhớ</span>
-              <span class="tool-desc">Lật thẻ học nhanh đáp án</span>
+            <button class="card tool" type="button" data-mode="trap">
+              <span class="mode-icon tone-blue"><svg class="i"><use href="#i-scan"/></svg></span>
+              <span class="tool-name">Soi bẫy <span class="tag tag-new">Mới</span></span>
+              <span class="tool-desc">Phân biệt 2 phương án na ná nhau</span>
             </button>
             <button class="card tool" type="button" id="openWrong">
               <span class="mode-icon tone-red"><svg class="i"><use href="#i-notebook"/></svg></span>
@@ -231,7 +243,7 @@
         </div>
         <div class="hud">
           <div class="hud-item" id="hudScore"><svg class="i i-sm"><use href="#i-star"/></svg><span id="scoreVal">0</span></div>
-          <div class="hud-item hud-combo" id="hudCombo" hidden><svg class="i i-sm"><use href="#i-flame"/></svg><span id="comboVal">x0</span></div>
+          <div class="hud-item hud-combo" id="hudCombo" hidden><span class="fx-flame" id="comboFlame"></span><span id="comboVal">x0</span><span class="smoke" aria-hidden="true"><i></i><i></i><i></i></span></div>
           <div class="hud-item hud-lives" id="hudLives" hidden></div>
           <div class="hud-spacer"></div>
           <div class="timer" id="timer" hidden>
@@ -244,6 +256,14 @@
       <main class="scroll quiz-body" id="quizBody">
         <div class="q-meta"><span class="chip" id="qTopic">Chủ đề</span><span class="chip chip-again" id="againChip" hidden><svg class="i i-xs"><use href="#i-rotate"/></svg>Hỏi lại</span><span class="chip chip-boost" id="boostChip" hidden><svg class="i i-xs"><use href="#i-zap"/></svg>x2 điểm</span><span class="chip chip-shield" id="shieldChip" hidden><svg class="i i-xs"><use href="#i-shield"/></svg>Khiên</span><button type="button" class="chip chip-btn" id="reportBtn" aria-label="Báo lỗi câu hỏi này"><svg class="i i-xs"><use href="#i-flag"/></svg>Báo lỗi</button></div>
         <h2 class="q-text" id="qText" tabindex="-1"></h2>
+        <p class="trap-hint" id="trapHint" hidden></p>
+        <div class="conf" id="conf" hidden>
+          <span class="conf-lbl">Bạn có chắc không?</span>
+          <div class="seg seg-sm conf-seg" role="radiogroup" aria-label="Mức chắc chắn">
+            <button type="button" role="radio" data-conf="sure" class="is-active" aria-checked="true"><svg class="i i-xs"><use href="#i-shield-check"/></svg>Chắc chắn</button>
+            <button type="button" role="radio" data-conf="guess" aria-checked="false"><svg class="i i-xs"><use href="#i-help"/></svg>Đoán thử</button>
+          </div>
+        </div>
         <div class="options" id="options" role="group" aria-label="Các phương án trả lời"></div>
         <div class="explain" id="explain" hidden></div>
       </main>
@@ -253,33 +273,9 @@
         <button class="btn btn-primary btn-block" id="nextBtn" type="button" hidden><span id="nextLabel">Câu tiếp theo</span><svg class="i"><use href="#i-arrow-right"/></svg></button>
       </footer>
       <div class="float-points" id="floatPoints" aria-hidden="true"></div>
+      <div class="heat" id="heat" aria-hidden="true"></div>
     </section>
 
-    <!-- FLASHCARDS -->
-    <section class="screen screen-quiz" data-screen="cards" hidden>
-      <header class="quiz-top">
-        <div class="quiz-top-row">
-          <button class="icon-btn" id="cardsQuit" type="button" aria-label="Thoát"><svg class="i"><use href="#i-x"/></svg></button>
-          <div class="progress" aria-hidden="true"><span class="progress-fill" id="cardsFill"></span></div>
-          <span class="counter" id="cardsCounter">1/10</span>
-        </div>
-      </header>
-      <main class="scroll quiz-body" id="cardsBody">
-        <div class="q-meta"><span class="chip" id="cardTopic">Chủ đề</span><span class="chip chip-again" id="cardAgain" hidden><svg class="i i-xs"><use href="#i-rotate"/></svg>Học lại</span><button type="button" class="chip chip-btn" id="cardReport" aria-label="Báo lỗi câu hỏi này"><svg class="i i-xs"><use href="#i-flag"/></svg>Báo lỗi</button></div>
-        <div class="flash card" id="flashCard" role="button" tabindex="0" aria-label="Lật thẻ để xem đáp án">
-          <p class="flash-q" id="cardQ"></p>
-          <p class="flash-hint" id="cardHint"><svg class="i i-sm"><use href="#i-rotate"/></svg>Tự nhớ đáp án rồi chạm để lật thẻ</p>
-          <div class="flash-back" id="cardBack" hidden></div>
-        </div>
-      </main>
-      <footer class="bottom-bar quiz-bottom">
-        <button class="btn btn-primary btn-block" id="cardFlip" type="button"><svg class="i"><use href="#i-rotate"/></svg><span>Xem đáp án</span></button>
-        <div class="btn-row" id="cardRate" hidden>
-          <button class="btn btn-no" id="cardNo" type="button"><svg class="i"><use href="#i-x"/></svg><span>Chưa nhớ</span></button>
-          <button class="btn btn-yes" id="cardYes" type="button"><svg class="i"><use href="#i-check"/></svg><span>Đã nhớ</span></button>
-        </div>
-      </footer>
-    </section>
 
     <!-- WRONG BOOK -->
     <section class="screen" data-screen="wrongbook" hidden>
@@ -291,7 +287,7 @@
       <main class="scroll" id="wbList"></main>
       <footer class="bottom-bar wb-bar" id="wbBar" hidden>
         <div class="btn-row">
-          <button class="btn btn-ghost" id="wbCards" type="button"><svg class="i"><use href="#i-cards"/></svg><span>Học thẻ</span></button>
+          <button class="btn btn-ghost" id="wbTrap" type="button"><svg class="i"><use href="#i-scan"/></svg><span>Soi bẫy</span></button>
           <button class="btn btn-primary" id="wbQuiz" type="button"><svg class="i"><use href="#i-rotate"/></svg><span id="wbQuizLabel">Làm lại</span></button>
         </div>
       </footer>
