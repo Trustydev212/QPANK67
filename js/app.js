@@ -860,7 +860,9 @@
       var ctrl = typeof AbortController === "function" ? new AbortController() : null;
       var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 9000) : 0;
       opts = opts || {};
-      opts.headers = Object.assign({ apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json" }, opts.headers || {});
+      var hd = { apikey: key, "Content-Type": "application/json" };
+      if (/^eyJ/.test(key)) hd.Authorization = "Bearer " + key; // legacy anon JWT; new publishable keys go in apikey only
+      opts.headers = Object.assign(hd, opts.headers || {});
       if (ctrl) opts.signal = ctrl.signal;
       return fetch(base + path, opts).then(function (res) {
         clearTimeout(timer);
