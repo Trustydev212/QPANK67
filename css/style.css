@@ -558,3 +558,17 @@ button { font: inherit; color: inherit; }
   .pu { font-size: 10px; min-height: 56px; }
   .stat-val { font-size: 19px; }
 }
+
+/* ---------- Online leaderboard scope ---------- */
+.lb-scope { display: flex; gap: 8px; margin: 0 var(--pad) 8px; }
+.lb-scope button {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px;
+  border-radius: 99px; border: 1px solid var(--line); background: transparent;
+  color: var(--text-2); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer;
+}
+.lb-scope button.is-active { background: var(--brand-50); border-color: var(--brand); color: var(--text); }
+.lb-loading { display: grid; gap: 8px; padding-top: 8px; }
+.lb-skel { height: 64px; border-radius: 16px; background: var(--surface-2); animation: skel 1.2s ease-in-out infinite alternate; }
+@keyframes skel { from { opacity: .55; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .lb-skel { animation: none; } }
+.lb-online-note { display: inline-flex; align-items: center; gap: 6px; }

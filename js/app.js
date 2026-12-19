@@ -745,9 +745,10 @@
       };
       var r = addToBoard(game.mode, entry);
       rank = r.rank; isBest = r.isBest;
+      submitOnline(game.mode, entry);
     }
 
-    lastResult = { mode: game.mode, qs: game.qs, score: game.score, correct: correct, total: total, acc: acc, rank: rank, opts: game.opts, pool: null };
+    lastResult = { entry: entry || null, mode: game.mode, qs: game.qs, score: game.score, correct: correct, total: total, acc: acc, rank: rank, opts: game.opts, pool: null };
 
     $("#resultMode").textContent = game.cfg.label + (game.mode === "practice" && game.opts.topic && TOPIC_MAP[game.opts.topic] ? " · " + TOPIC_MAP[game.opts.topic].short : "");
     var title, badge = "trophy", low = false;
@@ -781,6 +782,24 @@
     show("result");
     beep("end");
     game = null;
+  }
+
+  function submitOnline(mode, entry) {
+    if (!Online.enabled) return;
+    var label = MODES[mode].label;
+    var rk = $("#resultRank");
+    Online.submit(mode, entry).then(function (res) {
+      if (!lastResult || lastResult.entry !== entry) return;
+      if (res && res.rank) {
+        rk.hidden = false;
+        rk.innerHTML = icon("users", "i-sm") + (res.best ? "Kỷ lục mới · " : "") + "Hạng " + res.rank + " toàn bộ người chơi " + label;
+      }
+    }, function (err) {
+      if (!lastResult || lastResult.entry !== entry) return;
+      if (err && err.status === 429) toast("Gửi điểm quá nhanh, điểm sẽ được gửi lại sau.");
+      else if (err && err.status && err.status < 500) toast("Điểm này không được ghi lên bảng chung.");
+      else toast("Chưa gửi được điểm lên bảng chung, sẽ thử lại khi có mạng.");
+    });
   }
 
   $("#againBtn").addEventListener("click", function () {
@@ -826,6 +845,83 @@
   /* ------------------------------------------------------------------
    * Leaderboard (stored on this device)
    * ------------------------------------------------------------------ */
+  /* ------------------------------------------------------------------
+   * Online leaderboard (Supabase REST). Optional: disabled when js/config.js has no url.
+   * ------------------------------------------------------------------ */
+  var Online = (function () {
+    var cfg = window.QPAN_ONLINE || {};
+    var base = String(cfg.url || "").replace(/\/+$/, "");
+    var key = String(cfg.key || "");
+    var enabled = /^https:\/\//.test(base) && key.length > 20 && typeof fetch === "function";
+    var PENDING = "qpan.pending";
+    var cache = {};
+
+    function req(path, opts) {
+      var ctrl = typeof AbortController === "function" ? new AbortController() : null;
+      var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 9000) : 0;
+      opts = opts || {};
+      opts.headers = Object.assign({ apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json" }, opts.headers || {});
+      if (ctrl) opts.signal = ctrl.signal;
+      return fetch(base + path, opts).then(function (res) {
+        clearTimeout(timer);
+        return res.text().then(function (txt) {
+          var data = null;
+          try { data = txt ? JSON.parse(txt) : null; } catch (e) { data = null; }
+          if (!res.ok) { var err = new Error((data && data.message) || ("HTTP " + res.status)); err.status = res.status; throw err; }
+          return data;
+        });
+      }, function (e) { clearTimeout(timer); throw e; });
+    }
+
+    function board(mode) {
+      return req("/rest/v1/scores?mode=eq." + encodeURIComponent(mode) +
+        "&select=pid,name,score,correct,total,streak,dur,updated_at&order=score.desc,updated_at.asc&limit=" + LB_MAX)
+        .then(function (rows) {
+          var list = (Array.isArray(rows) ? rows : []).filter(function (r) { return r && typeof r.score === "number" && typeof r.name === "string"; })
+            .map(function (r) { return { pid: r.pid, name: r.name, score: r.score, correct: r.correct, total: r.total, streak: r.streak, dur: r.dur, ts: Date.parse(r.updated_at) || 0 }; });
+          cache[mode] = { list: list, at: Date.now() };
+          return list;
+        });
+    }
+
+    function send(mode, e) {
+      return req("/rest/v1/rpc/submit_score", {
+        method: "POST",
+        body: JSON.stringify({ p_mode: mode, p_pid: e.pid, p_name: e.name, p_score: e.score, p_correct: e.correct, p_total: e.total, p_streak: e.streak || 0, p_dur: e.dur || 0 })
+      }).then(function (r) { if (cache[mode]) delete cache[mode]; return r || {}; });
+    }
+
+    // Keep the best unsent score per mode, so a lost connection does not lose a record.
+    function queue(mode, e) {
+      var q = Store.get(PENDING, {}) || {};
+      if (!q[mode] || e.score > q[mode].score) q[mode] = e;
+      Store.set(PENDING, q);
+    }
+    function unqueue(mode, e) {
+      var q = Store.get(PENDING, {}) || {};
+      if (q[mode] && q[mode].score <= e.score) { delete q[mode]; Store.set(PENDING, q); }
+    }
+    function submit(mode, e) {
+      if (!enabled) return Promise.reject(new Error("offline"));
+      return send(mode, e).then(function (r) { unqueue(mode, e); return r; }, function (err) {
+        // 4xx other than rate limiting means the score was rejected: do not retry it.
+        if (!err.status || err.status >= 500 || err.status === 429) queue(mode, e); else unqueue(mode, e);
+        throw err;
+      });
+    }
+    function flush() {
+      if (!enabled) return;
+      var q = Store.get(PENDING, {}) || {};
+      Object.keys(q).forEach(function (mode) {
+        if (!MODES[mode] || !q[mode]) return;
+        var e = q[mode];
+        if (player) e.name = player.name;
+        send(mode, e).then(function () { unqueue(mode, e); }, function (err) { if (err.status && err.status < 500 && err.status !== 429) unqueue(mode, e); });
+      });
+    }
+    return { enabled: enabled, board: board, submit: submit, flush: flush, cached: function (m) { return cache[m]; } };
+  })();
+
   function getBoard(mode) {
     var list = Store.get(KEYS.lb + mode, []);
     if (!Array.isArray(list)) return [];
@@ -867,10 +963,38 @@
     });
   });
 
+  var lbScope = Online.enabled ? "online" : "local";
+  var lbSeq = 0;
+  $$("#lbScope button").forEach(function (b) {
+    b.addEventListener("click", function () { lbScope = b.getAttribute("data-scope"); renderLeaderboard(); });
+  });
+
   function renderLeaderboard() {
     $$("#lbTabs button").forEach(function (b) { var on = b.getAttribute("data-lb") === lbTab; b.classList.toggle("is-active", on); b.setAttribute("aria-selected", on); });
+    $("#lbScope").hidden = !Online.enabled;
+    $$("#lbScope button").forEach(function (b) { b.classList.toggle("is-active", b.getAttribute("data-scope") === lbScope); });
+    var seq = ++lbSeq;
+    if (lbScope === "online" && Online.enabled) {
+      $("#lbClear").hidden = true;
+      var c = Online.cached(lbTab);
+      if (c && Date.now() - c.at < 15000) { drawBoard(c.list, true); return; }
+      $("#lbList").innerHTML = '<div class="lb-loading" aria-busy="true" aria-label="Đang tải"><div class="lb-skel"></div><div class="lb-skel"></div><div class="lb-skel"></div><div class="lb-skel"></div></div>';
+      Online.board(lbTab).then(function (list) {
+        if (seq === lbSeq) drawBoard(list, true);
+      }, function () {
+        if (seq !== lbSeq) return;
+        $("#lbList").innerHTML = '<div class="empty"><span class="mode-icon tone-red">' + icon("alert") + "</span><h3>Không tải được bảng chung</h3><p>Kiểm tra kết nối mạng rồi thử lại.</p>" +
+          '<button type="button" class="btn btn-primary" id="lbRetry">' + icon("rotate") + "<span>Thử lại</span></button></div>";
+        $("#lbRetry").addEventListener("click", renderLeaderboard);
+      });
+      return;
+    }
     var list = getBoard(lbTab);
     $("#lbClear").hidden = !list.length;
+    drawBoard(list, false);
+  }
+
+  function drawBoard(list, online) {
     if (!list.length) {
       $("#lbList").innerHTML = '<div class="empty"><span class="mode-icon tone-gold">' + icon("trophy") + "</span><h3>Chưa có ai trên bảng</h3><p>Hoàn thành một lượt " + MODES[lbTab].label + " để ghi danh.</p>" +
         '<button type="button" class="btn btn-primary" id="lbPlay">' + icon("arrow-right") + "<span>Chơi " + MODES[lbTab].label + "</span></button></div>";
@@ -887,9 +1011,10 @@
       return '<div class="pod ' + podClass[k] + '"><div class="pod-avatar">' + esc(initials(r.name)) + '<span class="pod-rank">' + podRank[k] + '</span></div><div class="pod-name">' + esc(r.name) + '</div><div class="pod-score">' + fmt(r.score) + '</div><div class="pod-base"></div></div>';
     }).join("") + "</div>";
     var rows = list.map(function (r, i) {
-      return '<div class="lb-row' + (r.pid === me ? " is-me" : "") + '"><span class="lb-pos">' + (i + 1) + '</span><span class="lb-info"><div class="lb-name">' + esc(r.name) + (r.pid === me ? ' <span class="tag">Bạn</span>' : "") + '</div><div class="lb-sub">' + r.correct + "/" + r.total + " câu đúng · " + fmtDate(r.ts) + '</div></span><span class="lb-score">' + fmt(r.score) + "</span></div>";
+      return '<div class="lb-row' + (r.pid === me ? " is-me" : "") + '"><span class="lb-pos">' + (i + 1) + '</span><span class="lb-info"><div class="lb-name">' + esc(r.name) + (r.pid === me ? ' <span class="tag">Bạn</span>' : "") + '</div><div class="lb-sub">' + esc(r.correct) + "/" + esc(r.total) + " câu đúng · " + fmtDate(r.ts) + '</div></span><span class="lb-score">' + fmt(r.score) + "</span></div>";
     }).join("");
-    $("#lbList").innerHTML = podium + '<div class="card lb-list">' + rows + '</div><p class="foot-note">Bảng xếp hạng lưu trên thiết bị này · Top ' + LB_MAX + "</p>";
+    var note = online ? "Bảng chung của mọi người chơi · mỗi người giữ điểm cao nhất · Top " + LB_MAX : "Bảng xếp hạng lưu trên thiết bị này · Top " + LB_MAX;
+    $("#lbList").innerHTML = podium + '<div class="card lb-list">' + rows + '</div><p class="foot-note">' + note + "</p>";
   }
 
   /* ------------------------------------------------------------------
@@ -901,6 +1026,8 @@
 
   if (player && player.name && !validateName(player.name)) show("home");
   else { player = null; show("onboarding"); }
+  if (player) setTimeout(Online.flush, 1500);
+  window.addEventListener("online", function () { if (player) Online.flush(); });
 
   if ("serviceWorker" in navigator && location.protocol === "https:") {
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () { /* offline cache optional */ }); });
