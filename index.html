@@ -116,6 +116,15 @@
 
         <h2 class="section-title">Chọn chế độ</h2>
         <div class="modes">
+          <button class="mode card mode-learn" type="button" data-mode="learn">
+            <span class="mode-icon tone-gold"><svg class="i"><use href="#i-lightbulb"/></svg></span>
+            <span class="mode-body">
+              <span class="mode-name">Học thông minh <span class="tag tag-gold">Nhớ lâu</span></span>
+              <span class="mode-desc">Ưu tiên câu hay sai và câu đến hạn ôn. Sai sẽ được hỏi lại ngay trong buổi học.</span>
+              <span class="mastery"><span class="mastery-bar"><span class="mastery-fill" id="learnFill"></span></span><span class="mastery-txt" id="learnTxt">Đã thuộc 0 câu</span></span>
+            </span>
+            <svg class="i muted"><use href="#i-chevron-right"/></svg>
+          </button>
           <button class="mode card" type="button" data-mode="practice">
             <span class="mode-icon tone-green"><svg class="i"><use href="#i-book"/></svg></span>
             <span class="mode-body">
@@ -159,13 +168,14 @@
     <section class="screen" data-screen="setup" hidden>
       <header class="topbar">
         <button class="icon-btn" type="button" data-nav="home" aria-label="Quay lại"><svg class="i"><use href="#i-chevron-left"/></svg></button>
-        <h1 class="topbar-title">Luyện tập</h1>
+        <h1 class="topbar-title" id="setupTitle">Luyện tập</h1>
         <span class="icon-btn-spacer"></span>
       </header>
       <main class="scroll setup-body">
         <h2 class="section-title">Chọn chủ đề</h2>
         <div class="topics" id="topicList" role="radiogroup" aria-label="Chủ đề"></div>
-        <label class="switch-row card">
+        <p class="setup-hint" id="setupHint" hidden></p>
+        <label class="switch-row card" id="shuffleRow">
           <span class="switch-text"><span class="mode-name">Xáo trộn đáp án</span><span class="mode-desc">Thứ tự các phương án thay đổi mỗi lần.</span></span>
           <input type="checkbox" class="switch" id="shuffleToggle" checked>
         </label>
@@ -200,7 +210,7 @@
       </header>
 
       <main class="scroll quiz-body" id="quizBody">
-        <div class="q-meta"><span class="chip" id="qTopic">Chủ đề</span><span class="chip chip-boost" id="boostChip" hidden><svg class="i i-xs"><use href="#i-zap"/></svg>x2 điểm</span><span class="chip chip-shield" id="shieldChip" hidden><svg class="i i-xs"><use href="#i-shield"/></svg>Khiên</span></div>
+        <div class="q-meta"><span class="chip" id="qTopic">Chủ đề</span><span class="chip chip-again" id="againChip" hidden><svg class="i i-xs"><use href="#i-rotate"/></svg>Hỏi lại</span><span class="chip chip-boost" id="boostChip" hidden><svg class="i i-xs"><use href="#i-zap"/></svg>x2 điểm</span><span class="chip chip-shield" id="shieldChip" hidden><svg class="i i-xs"><use href="#i-shield"/></svg>Khiên</span></div>
         <h2 class="q-text" id="qText" tabindex="-1"></h2>
         <div class="options" id="options" role="group" aria-label="Các phương án trả lời"></div>
         <div class="explain" id="explain" hidden></div>

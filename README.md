@@ -3,11 +3,14 @@
 Ứng dụng web trắc nghiệm tối ưu cho điện thoại. Không cần cài đặt, mở bằng trình duyệt là dùng được; có thể "Thêm vào màn hình chính" để dùng như app.
 
 ## Chế độ chơi
+- **Học thông minh**: lặp lại ngắt quãng (10 phút → 1 → 3 → 7 → 21 ngày). Ưu tiên câu hay sai, câu đến hạn ôn; câu sai được hỏi lại trong buổi học. Đúng 3 lần liên tiếp là "đã thuộc".
 - **Luyện tập**: chọn chủ đề và số câu, không tính giờ, có đáp án đúng sau mỗi câu.
 - **Thi thử**: 30 câu ngẫu nhiên, 30 giây/câu, trả lời nhanh và liên tiếp đúng được thưởng điểm. Có xếp hạng.
 - **Sinh tồn**: 3 mạng, 20 giây/câu, có vật phẩm x2 Điểm, 50:50, +10 giây, Khiên, Bỏ qua. Có xếp hạng.
 
-Bảng xếp hạng được lưu trên từng thiết bị (localStorage).
+Sau mỗi câu sai, app hiện phương án đã chọn và đáp án đúng, tô rõ những chữ khác nhau giữa hai phương án.
+
+Bảng xếp hạng chung dùng Supabase (`js/config.js`, `server/supabase.sql`); khi không cấu hình thì chỉ lưu trên từng thiết bị.
 
 ## Thêm / sửa câu hỏi
 Mở `js/questions.js`, thêm dòng theo mẫu:

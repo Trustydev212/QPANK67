@@ -6,6 +6,7 @@
    * Config
    * ------------------------------------------------------------------ */
   var MODES = {
+    learn: { label: "Học thông minh", timer: 0, lives: 0, powerups: false, ranked: false, explain: true },
     practice: { label: "Luyện tập", timer: 0, lives: 0, powerups: false, ranked: false, explain: true },
     exam: { label: "Thi thử", count: 30, timer: 30, lives: 0, powerups: false, ranked: true, explain: true },
     survival: { label: "Sinh tồn", count: Infinity, timer: 20, lives: 3, powerups: true, ranked: true, explain: true }
@@ -19,7 +20,7 @@
     { id: "skip", label: "Bỏ qua", icon: "skip", color: "var(--red)", uses: 1 }
   ];
   var LB_MAX = 50;
-  var KEYS = { player: "qpan.player", settings: "qpan.settings", lb: "qpan.lb.", stats: "qpan.stats", prefs: "qpan.prefs" };
+  var KEYS = { player: "qpan.player", settings: "qpan.settings", lb: "qpan.lb.", stats: "qpan.stats", prefs: "qpan.prefs", mastery: "qpan.mastery" };
   var LETTERS = "ABCDEF";
 
   /* ------------------------------------------------------------------
@@ -112,7 +113,7 @@
    * ------------------------------------------------------------------ */
   var player = Store.get(KEYS.player, null);
   var settings = Object.assign({ sound: true, vibrate: true, theme: "auto" }, Store.get(KEYS.settings, {}));
-  var prefs = Object.assign({ topic: "all", count: 20, shuffle: true }, Store.get(KEYS.prefs, {}));
+  var prefs = Object.assign({ topic: "all", count: 20, shuffle: true, learnCount: 15 }, Store.get(KEYS.prefs, {}));
   var game = null;
   var lastResult = null;
   var current = null; // current screen
@@ -334,7 +335,8 @@
       body: "<p>Tên, thống kê và bảng xếp hạng trên máy này sẽ bị xoá. Không thể hoàn tác.</p>",
       actions: [
         { label: "Xoá dữ liệu", cls: "btn-danger", onClick: function () {
-          [KEYS.player, KEYS.stats, KEYS.prefs, KEYS.lb + "exam", KEYS.lb + "survival"].forEach(Store.del);
+          [KEYS.player, KEYS.stats, KEYS.prefs, KEYS.mastery, KEYS.lb + "exam", KEYS.lb + "survival", "qpan.pending"].forEach(Store.del);
+          mastery = {};
           player = null;
           $("#nameInput").value = "";
           show("onboarding");
@@ -343,6 +345,62 @@
         { label: "Huỷ", cls: "btn-text" }
       ]
     });
+  }
+
+  /* ------------------------------------------------------------------
+   * Mastery: spaced repetition per question (Leitner boxes 0-5), shared by every mode.
+   * ------------------------------------------------------------------ */
+  var MIN = 60 * 1000, DAY = 24 * 60 * MIN;
+  var REVIEW_AFTER = [0, 10 * MIN, DAY, 3 * DAY, 7 * DAY, 21 * DAY];
+  var MASTERED_BOX = 3;
+  var mastery = Store.get(KEYS.mastery, {}) || {};
+  if (typeof mastery !== "object" || Array.isArray(mastery)) mastery = {};
+
+  function recordMastery(id, ok) {
+    var m = mastery[id] || { b: 0, d: 0, n: 0, w: 0 };
+    m.n++;
+    if (ok) m.b = Math.min(5, m.b + 1); else { m.b = 0; m.w++; }
+    m.d = Date.now() + REVIEW_AFTER[m.b];
+    mastery[id] = m;
+    Store.set(KEYS.mastery, mastery);
+    return m;
+  }
+  function masterySummary(pool) {
+    var now = Date.now(), s = { total: pool.length, mastered: 0, seen: 0, due: 0, weak: 0 };
+    pool.forEach(function (q) {
+      var m = mastery[q.id];
+      if (!m || !m.n) return;
+      s.seen++;
+      if (m.b >= MASTERED_BOX) s.mastered++;
+      if (m.b === 0) s.weak++;
+      else if (m.d <= now) s.due++;
+    });
+    return s;
+  }
+  // Session order: questions answered wrong, then those due for review, then new ones, then the rest.
+  function pickLearn(pool, n) {
+    var now = Date.now(), weak = [], due = [], fresh = [], rest = [];
+    shuffle(pool).forEach(function (q) {
+      var m = mastery[q.id];
+      if (!m || !m.n) fresh.push(q);
+      else if (m.b === 0) weak.push(q);
+      else if (m.d <= now) due.push(q);
+      else rest.push(q);
+    });
+    var byDue = function (a, b) { return mastery[a.id].d - mastery[b.id].d; };
+    due.sort(byDue); rest.sort(byDue);
+    return weak.concat(due, fresh, rest).slice(0, n);
+  }
+  function reviewText(m) {
+    var ms = REVIEW_AFTER[m.b];
+    if (!ms) return "ôn lại ngay";
+    if (ms < DAY) return "ôn lại sau " + Math.round(ms / MIN) + " phút";
+    return "ôn lại sau " + Math.round(ms / DAY) + " ngày";
+  }
+  function dots(b) {
+    var h = '<span class="fb-dots" aria-hidden="true">';
+    for (var i = 1; i <= 5; i++) h += '<i class="' + (i <= b ? "on" : "") + '"></i>';
+    return h + "</span>";
   }
 
   /* ------------------------------------------------------------------
@@ -363,6 +421,9 @@
     $("#statAcc").textContent = st.answered ? Math.round(st.correct / st.answered * 100) + "%" : "–";
     $("#statDone").textContent = fmt(st.answered);
     $("#examDesc").textContent = Math.min(MODES.exam.count, BANK.length) + " câu ngẫu nhiên, " + MODES.exam.timer + " giây mỗi câu. Trả lời nhanh được thưởng điểm.";
+    var ms = masterySummary(BANK);
+    $("#learnFill").style.width = (ms.total ? ms.mastered / ms.total * 100 : 0) + "%";
+    $("#learnTxt").textContent = "Đã thuộc " + ms.mastered + "/" + ms.total + (ms.weak + ms.due ? " · " + (ms.weak + ms.due) + " câu cần ôn" : "");
     $("#bankInfo").textContent = BANK.length + " câu hỏi · " + DATA.topics.length + " chuyên đề" + (DATA.source ? " · " + DATA.source : "");
   }
 
@@ -370,7 +431,7 @@
     b.addEventListener("click", function () {
       var m = b.getAttribute("data-mode");
       if (!BANK.length) { toast("Chưa có câu hỏi nào."); return; }
-      if (m === "practice") { renderSetup(); show("setup"); }
+      if (m === "practice" || m === "learn") { setupMode = m; renderSetup(); show("setup"); }
       else startGame(m, BANK);
     });
   });
@@ -381,35 +442,53 @@
    * ------------------------------------------------------------------ */
   function topicCount(id) { return id === "all" ? BANK.length : BANK.filter(function (q) { return q.topic === id; }).length; }
 
+  var setupMode = "practice";
+  function topicPool(id) { return id === "all" ? BANK : BANK.filter(function (q) { return q.topic === id; }); }
   function renderSetup() {
+    var learn = setupMode === "learn";
     if (prefs.topic !== "all" && !TOPIC_MAP[prefs.topic]) prefs.topic = "all";
+    $("#setupTitle").textContent = learn ? "Học thông minh" : "Luyện tập";
+    $("#shuffleRow").hidden = learn;
+    $("#setupHint").hidden = !learn;
+    $("#setupHint").textContent = "Mỗi câu trả lời đúng sẽ được hẹn ôn lại sau 10 phút, 1, 3, 7 rồi 21 ngày. Trả lời đúng 3 lần liên tiếp là “đã thuộc”. Câu sai được hỏi lại sau vài câu.";
     var items = [{ id: "all", short: "Trộn tất cả chuyên đề", name: "Ngẫu nhiên mọi chuyên đề", icon: "grid", tone: "gold" }].concat(DATA.topics);
     $("#topicList").innerHTML = items.map(function (t) {
       var n = topicCount(t.id);
       if (!n) return "";
       var on = prefs.topic === t.id;
+      var sm = masterySummary(topicPool(t.id));
+      var bar = '<span class="mastery"><span class="mastery-bar"><span class="mastery-fill" style="width:' + (sm.mastered / n * 100) + '%"></span></span></span>';
       return '<button type="button" role="radio" aria-checked="' + on + '" title="' + esc(t.name) + '" class="card topic' + (t.id === "all" ? " topic-all" : "") + (on ? " is-active" : "") + '" data-topic="' + esc(t.id) + '">' +
         '<span class="mode-icon tone-' + esc(t.tone || "green") + '">' + icon(t.icon || "book") + "</span>" +
-        '<span class="topic-body"><span class="topic-name">' + esc(t.short) + '</span><span class="topic-count">' + n + " câu" + (t.id === "all" ? " · " + esc(t.name.toLowerCase()) : "") + "</span></span></button>";
+        '<span class="topic-body"><span class="topic-name">' + esc(t.short) + '</span><span class="topic-count">' + (learn ? "Thuộc " + sm.mastered + "/" + n : n + " câu") + (t.id === "all" ? " · " + esc(t.name.toLowerCase()) : "") + "</span>" + bar + "</span></button>";
     }).join("");
     $$("#topicList .topic").forEach(function (b) {
       b.addEventListener("click", function () { prefs.topic = b.getAttribute("data-topic"); Store.set(KEYS.prefs, prefs); renderSetup(); });
     });
     var max = topicCount(prefs.topic);
-    var counts = [10, 20, 30].filter(function (c) { return c < max; }).concat([0]);
-    if (counts.indexOf(prefs.count) < 0) prefs.count = counts.indexOf(20) >= 0 ? 20 : 0;
+    var key = learn ? "learnCount" : "count";
+    var counts = learn ? [10, 15, 20].filter(function (c) { return c <= max; }) : [10, 20, 30].filter(function (c) { return c < max; }).concat([0]);
+    if (!counts.length) counts = [max];
+    if (counts.indexOf(prefs[key]) < 0) prefs[key] = learn ? counts[Math.min(1, counts.length - 1)] : (counts.indexOf(20) >= 0 ? 20 : 0);
     $("#countSeg").innerHTML = counts.map(function (c) {
-      return '<button type="button" role="radio" aria-checked="' + (prefs.count === c) + '" class="' + (prefs.count === c ? "is-active" : "") + '" data-count="' + c + '">' + (c ? c : "Tất cả") + "</button>";
+      return '<button type="button" role="radio" aria-checked="' + (prefs[key] === c) + '" class="' + (prefs[key] === c ? "is-active" : "") + '" data-count="' + c + '">' + (c ? c : "Tất cả") + "</button>";
     }).join("");
     $$("#countSeg button").forEach(function (b) {
-      b.addEventListener("click", function () { prefs.count = +b.getAttribute("data-count"); Store.set(KEYS.prefs, prefs); renderSetup(); });
+      b.addEventListener("click", function () { prefs[key] = +b.getAttribute("data-count"); Store.set(KEYS.prefs, prefs); renderSetup(); });
     });
-    $("#startLabel").textContent = "Bắt đầu · " + (prefs.count || max) + " câu";
+    $("#startLabel").textContent = (learn ? "Bắt đầu học · " : "Bắt đầu · ") + (prefs[key] || max) + " câu";
     $("#shuffleToggle").checked = !!prefs.shuffle;
   }
   $("#shuffleToggle").addEventListener("change", function () { prefs.shuffle = this.checked; Store.set(KEYS.prefs, prefs); });
+  function startLearn(topic, count) {
+    var pool = topicPool(topic);
+    if (!pool.length) { toast("Chủ đề này chưa có câu hỏi."); return; }
+    var picked = pickLearn(pool, count || 15);
+    startGame("learn", picked, { count: picked.length, shuffleOptions: true, topic: topic, keepOrder: true, learnCount: count });
+  }
   $("#startPractice").addEventListener("click", function () {
-    var pool = prefs.topic === "all" ? BANK : BANK.filter(function (q) { return q.topic === prefs.topic; });
+    if (setupMode === "learn") return startLearn(prefs.topic, prefs.learnCount);
+    var pool = topicPool(prefs.topic);
     if (!pool.length) { toast("Chủ đề này chưa có câu hỏi."); return; }
     startGame("practice", pool, { count: prefs.count || pool.length, shuffleOptions: prefs.shuffle, topic: prefs.topic });
   });
@@ -436,11 +515,12 @@
     var cfg = MODES[mode];
     var count = Math.min(opts.count || cfg.count || pool.length, pool.length);
     var shuffleOptions = opts.shuffleOptions !== false;
-    var qs = shuffle(pool).slice(0, count).map(function (q) { return prepareQuestion(q, shuffleOptions); });
+    var qs = (opts.keepOrder ? pool.slice() : shuffle(pool)).slice(0, count).map(function (q) { return prepareQuestion(q, shuffleOptions); });
     game = {
       mode: mode, cfg: cfg, qs: qs, i: 0, score: 0, streak: 0, bestStreak: 0,
       lives: cfg.lives, locked: false, deadline: 0, limit: cfg.timer, startedAt: Date.now(),
       boost: false, shield: false, opts: opts, finished: false,
+      masteredBefore: mode === "learn" ? masterySummary(topicPool(opts.topic || "all")).mastered : 0,
       pu: {}
     };
     POWERUPS.forEach(function (p) { game.pu[p.id] = cfg.powerups ? p.uses : 0; });
@@ -492,6 +572,8 @@
     $("#qTopic").textContent = t ? t.short : "";
     $("#qTopic").title = t ? t.name : "";
     $("#qText").textContent = cq.src.q;
+    var again = $("#againChip");
+    if (again) again.hidden = !cq.again;
     $("#explain").hidden = true;
     $("#nextBtn").hidden = true;
 
@@ -576,6 +658,7 @@
       gained += Math.min(POINTS.comboCap, Math.max(0, game.streak - 1) * POINTS.comboStep);
       if (game.boost) gained *= 2;
       beep("ok");
+      buzz(15);
     } else {
       if (game.shield) { shielded = true; game.shield = false; }
       else {
@@ -589,6 +672,14 @@
     cq.points = gained;
     game.score += gained;
 
+    // Spaced repetition record (timeouts count as wrong; skips are not recorded).
+    var mrec = picked === -2 ? null : recordMastery(cq.src.id, cq.correct);
+    if (game.mode === "learn" && !cq.correct && (cq.tries || 0) < 2) {
+      var redo = prepareQuestion(cq.src, true);
+      redo.again = true; redo.tries = (cq.tries || 0) + 1;
+      game.qs.splice(Math.min(game.i + 4, game.qs.length), 0, redo);
+    }
+
     // Paint options
     $$("#options .opt").forEach(function (b) {
       var i = +b.getAttribute("data-i");
@@ -598,22 +689,18 @@
       else b.classList.add("is-dim");
     });
 
+    if (cq.correct) celebrate($('#options .opt[data-i="' + cq.answer + '"]'));
+    else flashBad();
     if (gained) floatPoints("+" + fmt(gained));
+    if (cq.correct && (game.streak === 3 || game.streak === 5 || (game.streak >= 10 && game.streak % 5 === 0))) streakPop(game.streak);
 
-    // Feedback panel
     var ex = $("#explain");
-    var head;
-    if (cq.correct) head = '<div class="explain-head ok">' + icon("check-circle") + "Chính xác!" + (gained ? " +" + fmt(gained) + " điểm" : "") + "</div>";
-    else if (picked === -2) head = '<div class="explain-head">' + icon("skip") + "Đã bỏ qua câu này</div>";
-    else if (picked === -1) head = '<div class="explain-head bad">' + icon("clock") + "Hết giờ!" + (shielded ? " Khiên đã bảo vệ bạn." : "") + "</div>";
-    else head = '<div class="explain-head bad">' + icon("x-circle") + "Chưa đúng." + (shielded ? " Khiên đã bảo vệ bạn." : "") + "</div>";
-    var body = cq.correct ? "" : "<div>Đáp án đúng: <strong>" + LETTERS[cq.answer] + ". " + esc(cq.options[cq.answer]) + "</strong></div>";
-    if (cq.src.note) body += '<div style="margin-top:6px;display:flex;gap:6px">' + icon("lightbulb", "i-sm") + "<span>" + esc(cq.src.note) + "</span></div>";
-    ex.innerHTML = head + body;
+    ex.innerHTML = feedbackHtml(cq, picked, gained, shielded, mrec);
     ex.hidden = false;
 
     var over = game.cfg.lives && game.lives <= 0;
     var last = game.i >= game.qs.length - 1;
+    last = game.i >= game.qs.length - 1;
     $("#nextLabel").textContent = over || last ? "Xem kết quả" : "Câu tiếp theo";
     $("#nextBtn").hidden = false;
     renderHud();
@@ -622,6 +709,113 @@
     setTimeout(function () {
       try { ex.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) { /* ignore */ }
     }, 60);
+  }
+
+  /* ------------------------------------------------------------------
+   * Answer feedback: what was picked, the right answer, the exact words that differ.
+   * ------------------------------------------------------------------ */
+  function tokens(s) { return String(s).split(/\s+/).filter(Boolean); }
+  function normTok(t) { return t.toLowerCase().replace(/[.,;:!?“”"'()…\-–]/g, ""); }
+  // Longest common subsequence over words: marks words of each option that the other lacks.
+  function wordDiff(a, b) {
+    var A = tokens(a), B = tokens(b), na = A.map(normTok), nb = B.map(normTok);
+    var n = A.length, m = B.length;
+    if (!n || !m || n * m > 40000) return null;
+    var L = [];
+    for (var i = 0; i <= n; i++) { L.push(new Array(m + 1).fill(0)); }
+    for (i = n - 1; i >= 0; i--) for (var k = m - 1; k >= 0; k--)
+      L[i][k] = na[i] === nb[k] ? L[i + 1][k + 1] + 1 : Math.max(L[i + 1][k], L[i][k + 1]);
+    var keepA = new Array(n).fill(false), keepB = new Array(m).fill(false);
+    i = 0; k = 0;
+    while (i < n && k < m) {
+      if (na[i] === nb[k]) { keepA[i] = keepB[k] = true; i++; k++; }
+      else if (L[i + 1][k] >= L[i][k + 1]) i++; else k++;
+    }
+    var common = L[0][0];
+    return { A: A, B: B, keepA: keepA, keepB: keepB, ratio: common / Math.max(n, m) };
+  }
+  function markup(words, keep, tag) {
+    var out = "", open = false;
+    words.forEach(function (w, i) {
+      if (!keep[i] && normTok(w)) { if (!open) { out += (out ? " " : "") + "<" + tag + ">"; open = true; } else out += " "; out += esc(w); }
+      else { if (open) { out += "</" + tag + ">"; open = false; } out += (out ? " " : "") + esc(w); }
+    });
+    return out + (open ? "</" + tag + ">" : "");
+  }
+  function feedbackHtml(cq, picked, gained, shielded, mrec) {
+    var right = cq.options[cq.answer];
+    var html;
+    if (cq.correct) {
+      html = '<div class="fb-banner fb-ok">' + icon("check-circle") + "<div><strong>Chính xác!</strong><span>" +
+        (game.streak >= 2 ? "Chuỗi " + game.streak + " câu đúng liên tiếp" : "Bạn đã chọn đúng đáp án " + LETTERS[cq.answer]) + "</span></div>" +
+        (gained ? '<span class="fb-pts">+' + fmt(gained) + "</span>" : "") + "</div>";
+    } else if (picked === -2) {
+      html = '<div class="fb-banner">' + icon("skip") + "<div><strong>Đã bỏ qua</strong><span>Đáp án đúng là " + LETTERS[cq.answer] + "</span></div></div>";
+    } else if (picked === -1) {
+      html = '<div class="fb-banner fb-bad">' + icon("clock") + "<div><strong>Hết giờ!</strong><span>" + (shielded ? "Khiên đã bảo vệ bạn. " : "") + "Đáp án đúng là " + LETTERS[cq.answer] + "</span></div></div>";
+    } else {
+      html = '<div class="fb-banner fb-bad">' + icon("x-circle") + "<div><strong>Chưa đúng</strong><span>Bạn chọn " + LETTERS[picked] + ", đáp án đúng là " + LETTERS[cq.answer] + (shielded ? ". Khiên đã bảo vệ bạn" : "") + "</span></div></div>";
+    }
+
+    if (!cq.correct) {
+      var d = picked >= 0 ? wordDiff(cq.options[picked], right) : null;
+      var useDiff = d && d.ratio >= 0.35 && d.keepB.some(function (x) { return !x; });
+      if (picked >= 0) {
+        html += '<div class="fb-block fb-wrong"><div class="fb-label">' + icon("x", "i-sm") + "Bạn chọn " + LETTERS[picked] + "</div>" +
+          (useDiff ? markup(d.A, d.keepA, "del") : esc(cq.options[picked])) + "</div>";
+      }
+      html += '<div class="fb-block fb-right"><div class="fb-label">' + icon("check", "i-sm") + "Đáp án đúng " + LETTERS[cq.answer] + "</div>" +
+        (useDiff ? markup(d.B, d.keepB, "mark") : esc(right)) +
+        (useDiff ? '<div class="fb-small">Phần tô xanh là chỗ khác so với phương án bạn chọn, phần gạch đỏ là chỗ sai hoặc thừa.</div>' : "") + "</div>";
+    }
+
+    if (/^(cả \d|tất cả)/i.test(right) && !/sai/i.test(right) && cq.options.length > 2) {
+      var others = cq.options.map(function (_, i) { return LETTERS[i]; }).filter(function (_, i) { return i !== cq.answer && !/^(cả|tất cả)\b/i.test(cq.options[i]); });
+      html += '<div class="fb-block fb-tip"><div class="fb-label">' + icon("lightbulb", "i-sm") + "Mẹo nhớ</div>Các phương án " + others.join(", ") +
+        " đều là nội dung đúng, nên đáp án là “" + esc(right) + "”.</div>";
+    }
+    if (cq.src.note) html += '<div class="fb-block fb-tip"><div class="fb-label">' + icon("info", "i-sm") + "Ghi chú</div>" + esc(cq.src.note) + "</div>";
+
+    if (mrec && game.mode === "learn") {
+      html += '<div class="fb-small">Mức nhớ' + dots(mrec.b) + " · " + (cq.correct ? reviewText(mrec) : "câu này sẽ được hỏi lại sau vài câu") + "</div>";
+    }
+    return html;
+  }
+
+  function celebrate(btn) {
+    if (!btn) return;
+    btn.classList.remove("fx"); void btn.offsetWidth; btn.classList.add("fx");
+    if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var colors = ["#22c55e", "#facc15", "#3b82f6", "#f97316", "#10b981"];
+    var b = document.createElement("span");
+    b.className = "burst";
+    for (var i = 0; i < 14; i++) {
+      var a = (Math.PI * 2 * i) / 14 + Math.random() * 0.4, r = 60 + Math.random() * 70;
+      var p = document.createElement("i");
+      p.style.setProperty("--x", Math.round(Math.cos(a) * r * 1.6) + "px");
+      p.style.setProperty("--y", Math.round(Math.sin(a) * r * 0.7) + "px");
+      p.style.setProperty("--r", Math.round(Math.random() * 360) + "deg");
+      p.style.setProperty("--c", colors[i % colors.length]);
+      b.appendChild(p);
+    }
+    btn.appendChild(b);
+    setTimeout(function () { if (b.parentNode) b.parentNode.removeChild(b); }, 900);
+  }
+  function flashBad() {
+    var s = $('[data-screen="quiz"]');
+    s.classList.remove("hit-bad"); void s.offsetWidth; s.classList.add("hit-bad");
+  }
+  function streakPop(n) {
+    var s = $('[data-screen="quiz"]');
+    var old = s.querySelector(".streak-pop");
+    if (old) old.parentNode.removeChild(old);
+    var el = document.createElement("div");
+    el.className = "streak-pop";
+    el.setAttribute("role", "status");
+    el.innerHTML = icon("flame") + "Chuỗi " + n + " câu đúng!";
+    s.appendChild(el);
+    beep("power");
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 1500);
   }
 
   function floatPoints(text) {
@@ -688,7 +882,7 @@
       if (i === cq.answer) b.classList.add("is-correct"); else b.classList.add("is-dim");
     });
     var ex = $("#explain");
-    ex.innerHTML = '<div class="explain-head">' + icon("skip") + "Đã bỏ qua câu này</div><div>Đáp án đúng: <strong>" + LETTERS[cq.answer] + ". " + esc(cq.options[cq.answer]) + "</strong></div>";
+    ex.innerHTML = feedbackHtml(cq, -2, 0, false, null);
     ex.hidden = false;
     $("#nextLabel").textContent = game.i >= game.qs.length - 1 ? "Xem kết quả" : "Câu tiếp theo";
     $("#nextBtn").hidden = false;
@@ -750,7 +944,7 @@
 
     lastResult = { entry: entry || null, mode: game.mode, qs: game.qs, score: game.score, correct: correct, total: total, acc: acc, rank: rank, opts: game.opts, pool: null };
 
-    $("#resultMode").textContent = game.cfg.label + (game.mode === "practice" && game.opts.topic && TOPIC_MAP[game.opts.topic] ? " · " + TOPIC_MAP[game.opts.topic].short : "");
+    $("#resultMode").textContent = game.cfg.label + ((game.mode === "practice" || game.mode === "learn") && game.opts.topic && TOPIC_MAP[game.opts.topic] ? " · " + TOPIC_MAP[game.opts.topic].short : "");
     var title, badge = "trophy", low = false;
     if (game.mode === "survival" && game.lives <= 0) { title = "Hết mạng!"; badge = "heart"; low = acc < 50; }
     else if (acc >= 90) title = "Xuất sắc!";
@@ -766,7 +960,12 @@
     $("#rStreak").textContent = game.bestStreak;
 
     var rk = $("#resultRank");
-    if (rank) {
+    if (game.mode === "learn") {
+      var after = masterySummary(topicPool(game.opts.topic || "all"));
+      var gainedM = Math.max(0, after.mastered - game.masteredBefore);
+      rk.hidden = false;
+      rk.innerHTML = icon("lightbulb", "i-sm") + "Đã thuộc " + after.mastered + "/" + after.total + " câu" + (gainedM ? " (+" + gainedM + " hôm nay)" : "");
+    } else if (rank) {
       rk.hidden = false;
       rk.innerHTML = icon("trophy", "i-sm") + (isBest ? "Kỷ lục mới · " : "") + "Hạng " + rank + " trên bảng " + game.cfg.label;
     } else if (game.cfg.ranked) {
@@ -804,6 +1003,7 @@
 
   $("#againBtn").addEventListener("click", function () {
     if (!lastResult) return show("home");
+    if (lastResult.mode === "learn") return startLearn(lastResult.opts.topic || "all", lastResult.opts.learnCount);
     if (lastResult.mode === "practice") {
       var pool = lastResult.opts.topic && lastResult.opts.topic !== "all" ? BANK.filter(function (q) { return q.topic === lastResult.opts.topic; }) : BANK;
       startGame("practice", pool, lastResult.opts);
