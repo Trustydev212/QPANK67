@@ -162,18 +162,20 @@
         <h1 class="topbar-title">Luyện tập</h1>
         <span class="icon-btn-spacer"></span>
       </header>
-      <main class="scroll">
-        <h2 class="section-title">Chủ đề</h2>
+      <main class="scroll setup-body">
+        <h2 class="section-title">Chọn chủ đề</h2>
         <div class="topics" id="topicList" role="radiogroup" aria-label="Chủ đề"></div>
-        <h2 class="section-title">Số câu</h2>
-        <div class="seg" id="countSeg" role="radiogroup" aria-label="Số câu"></div>
         <label class="switch-row card">
           <span class="switch-text"><span class="mode-name">Xáo trộn đáp án</span><span class="mode-desc">Thứ tự các phương án thay đổi mỗi lần.</span></span>
           <input type="checkbox" class="switch" id="shuffleToggle" checked>
         </label>
       </main>
-      <footer class="bottom-bar">
-        <button class="btn btn-primary btn-block" id="startPractice" type="button"><span>Bắt đầu luyện tập</span><svg class="i"><use href="#i-arrow-right"/></svg></button>
+      <footer class="bottom-bar setup-bar">
+        <div class="setup-count">
+          <span class="setup-count-lbl">Số câu</span>
+          <div class="seg seg-sm" id="countSeg" role="radiogroup" aria-label="Số câu"></div>
+        </div>
+        <button class="btn btn-primary btn-block" id="startPractice" type="button"><span id="startLabel">Bắt đầu luyện tập</span><svg class="i"><use href="#i-arrow-right"/></svg></button>
       </footer>
     </section>
 

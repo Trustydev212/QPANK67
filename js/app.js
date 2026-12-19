@@ -383,15 +383,14 @@
 
   function renderSetup() {
     if (prefs.topic !== "all" && !TOPIC_MAP[prefs.topic]) prefs.topic = "all";
-    var items = [{ id: "all", short: "Tất cả", name: "Tất cả chuyên đề", icon: "grid", tone: "gold" }].concat(DATA.topics);
+    var items = [{ id: "all", short: "Trộn tất cả chuyên đề", name: "Ngẫu nhiên mọi chuyên đề", icon: "grid", tone: "gold" }].concat(DATA.topics);
     $("#topicList").innerHTML = items.map(function (t) {
       var n = topicCount(t.id);
       if (!n) return "";
       var on = prefs.topic === t.id;
-      return '<button type="button" role="radio" aria-checked="' + on + '" class="card topic' + (on ? " is-active" : "") + '" data-topic="' + esc(t.id) + '">' +
+      return '<button type="button" role="radio" aria-checked="' + on + '" title="' + esc(t.name) + '" class="card topic' + (t.id === "all" ? " topic-all" : "") + (on ? " is-active" : "") + '" data-topic="' + esc(t.id) + '">' +
         '<span class="mode-icon tone-' + esc(t.tone || "green") + '">' + icon(t.icon || "book") + "</span>" +
-        '<span class="mode-body"><span class="mode-name">' + esc(t.id === "all" ? t.name : t.short) + '</span><span class="mode-desc">' + esc(t.id === "all" ? "Trộn ngẫu nhiên từ mọi chuyên đề" : t.name) + '</span><span class="topic-count">' + n + " câu</span></span>" +
-        '<span class="radio-dot"></span></button>';
+        '<span class="topic-body"><span class="topic-name">' + esc(t.short) + '</span><span class="topic-count">' + n + " câu" + (t.id === "all" ? " · " + esc(t.name.toLowerCase()) : "") + "</span></span></button>";
     }).join("");
     $$("#topicList .topic").forEach(function (b) {
       b.addEventListener("click", function () { prefs.topic = b.getAttribute("data-topic"); Store.set(KEYS.prefs, prefs); renderSetup(); });
@@ -400,11 +399,12 @@
     var counts = [10, 20, 30].filter(function (c) { return c < max; }).concat([0]);
     if (counts.indexOf(prefs.count) < 0) prefs.count = counts.indexOf(20) >= 0 ? 20 : 0;
     $("#countSeg").innerHTML = counts.map(function (c) {
-      return '<button type="button" role="radio" aria-checked="' + (prefs.count === c) + '" class="' + (prefs.count === c ? "is-active" : "") + '" data-count="' + c + '">' + (c ? c : "Tất cả (" + max + ")") + "</button>";
+      return '<button type="button" role="radio" aria-checked="' + (prefs.count === c) + '" class="' + (prefs.count === c ? "is-active" : "") + '" data-count="' + c + '">' + (c ? c : "Tất cả") + "</button>";
     }).join("");
     $$("#countSeg button").forEach(function (b) {
       b.addEventListener("click", function () { prefs.count = +b.getAttribute("data-count"); Store.set(KEYS.prefs, prefs); renderSetup(); });
     });
+    $("#startLabel").textContent = "Bắt đầu · " + (prefs.count || max) + " câu";
     $("#shuffleToggle").checked = !!prefs.shuffle;
   }
   $("#shuffleToggle").addEventListener("change", function () { prefs.shuffle = this.checked; Store.set(KEYS.prefs, prefs); });

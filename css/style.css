@@ -246,15 +246,31 @@ button { font: inherit; color: inherit; }
 .foot-note { text-align: center; font-size: 12.5px; color: var(--text-3); margin: 22px 0 0; }
 
 /* ---------- Setup ---------- */
-.topics { display: grid; gap: 10px; }
+.topics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .topic {
-  display: flex; align-items: center; gap: 12px;
-  padding: 14px; text-align: left; cursor: pointer; width: 100%;
-  border: 1.5px solid var(--line);
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 20px 10px 10px; text-align: left; cursor: pointer; width: 100%; min-height: 64px;
+  border: 1.5px solid var(--line); position: relative;
 }
-.topic .mode-icon { width: 40px; height: 40px; border-radius: 12px; }
-.topic-count { font-size: 13px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.topic .mode-icon { width: 36px; height: 36px; border-radius: 10px; flex: none; }
+.topic .mode-icon .i { width: 18px; height: 18px; }
+.topic-body { display: flex; flex-direction: column; min-width: 0; }
+.topic-name { font-weight: 700; font-size: 14.5px; line-height: 1.25; }
+.topic-count { font-size: 12.5px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.topic-all { grid-column: 1 / -1; }
+.topic-all .topic-name { font-size: 16px; }
 .topic.is-active { border-color: var(--brand); background: color-mix(in srgb, var(--brand-50) 60%, var(--bg-elev)); }
+.topic.is-active::after {
+  content: ""; position: absolute; top: 8px; right: 8px; width: 10px; height: 10px; border-radius: 50%;
+  background: var(--brand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 25%, transparent);
+}
+.setup-body .switch-row { margin-top: 14px; }
+.setup-bar { display: grid; gap: 10px; border-top: 1px solid var(--line); background: var(--bg); }
+.setup-count { display: flex; align-items: center; gap: 10px; }
+.setup-count-lbl { font-weight: 700; font-size: 14px; color: var(--text-2); flex: none; }
+.setup-count .seg { flex: 1; }
+.seg-sm button { min-height: 40px; font-size: 14px; padding: 0 4px; white-space: nowrap; }
+@media (max-width: 360px) { .topic-name { font-size: 13px; } .topic { padding: 8px 16px 8px 8px; gap: 8px; } .topic .mode-icon { width: 30px; height: 30px; } .topic .mode-icon .i { width: 16px; height: 16px; } }
 .radio-dot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line); flex: none; display: grid; place-items: center; transition: .2s; }
 .topic.is-active .radio-dot { border-color: var(--brand); background: var(--brand); box-shadow: inset 0 0 0 4px var(--bg-elev); }
 
