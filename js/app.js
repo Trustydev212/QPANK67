@@ -907,7 +907,7 @@
       if (!enabled) return Promise.reject(new Error("offline"));
       return send(mode, e).then(function (r) { unqueue(mode, e); return r; }, function (err) {
         // 4xx other than rate limiting means the score was rejected: do not retry it.
-        if (!err.status || err.status >= 500 || err.status === 429) queue(mode, e); else unqueue(mode, e);
+        if (!err.status || err.status >= 500 || err.status === 429 || err.status === 404) queue(mode, e); else unqueue(mode, e);
         throw err;
       });
     }
@@ -918,7 +918,7 @@
         if (!MODES[mode] || !q[mode]) return;
         var e = q[mode];
         if (player) e.name = player.name;
-        send(mode, e).then(function () { unqueue(mode, e); }, function (err) { if (err.status && err.status < 500 && err.status !== 429) unqueue(mode, e); });
+        send(mode, e).then(function () { unqueue(mode, e); }, function (err) { if (err.status && err.status < 500 && err.status !== 429 && err.status !== 404) unqueue(mode, e); });
       });
     }
     return { enabled: enabled, board: board, submit: submit, flush: flush, cached: function (m) { return cache[m]; } };
