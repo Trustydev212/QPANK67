@@ -643,3 +643,53 @@ button { font: inherit; color: inherit; }
   .opt.is-correct.fx, .opt.is-correct.fx .opt-mark, .burst i, .screen-quiz.hit-bad .quiz-body, .streak-pop { animation: none !important; }
   .burst { display: none; }
 }
+
+/* ---------- Home tools ---------- */
+.tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.wb-bar .btn { white-space: nowrap; padding: 0 12px; }
+.tool { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px; text-align: left; cursor: pointer; transition: transform .15s var(--ease), border-color .2s; }
+.tool:active { transform: scale(.98); }
+.tool .mode-icon { width: 40px; height: 40px; border-radius: 12px; margin-bottom: 6px; }
+.tool-name { font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 6px; }
+.tool-desc { font-size: 12.5px; color: var(--text-2); line-height: 1.4; }
+.badge { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; background: var(--red); color: #fff; font-size: 12px; font-weight: 800; line-height: 22px; text-align: center; }
+
+/* ---------- Report chip ---------- */
+.chip-btn { border: 1px dashed var(--line); background: transparent; color: var(--text-3); cursor: pointer; font: inherit; font-size: 12px; font-weight: 600; margin-left: auto; }
+.chip-btn:active { transform: scale(.96); }
+.report-reasons { display: grid; gap: 8px; text-align: left; margin-top: 8px; }
+.report-reasons label { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 12px; cursor: pointer; font-size: 15px; color: var(--text); }
+.report-reasons input { width: 18px; height: 18px; accent-color: var(--brand); margin: 0; }
+.report-reasons label:has(input:checked) { border-color: var(--brand); background: var(--brand-50); }
+.report-note { width: 100%; min-height: 84px; margin-top: 10px; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface-2); color: var(--text); font: inherit; font-size: 16px; resize: vertical; }
+.report-q { font-size: 13px; color: var(--text-3); text-align: left; margin: 0 0 4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* ---------- Flashcards ---------- */
+.flash { padding: 20px 18px; min-height: 46vh; display: flex; flex-direction: column; cursor: pointer; outline: none; border: 1.5px solid var(--line); }
+.flash:focus-visible { border-color: var(--brand); }
+.flash-q { margin: 0; font-size: clamp(18px, 4.8vw, 21px); font-weight: 700; line-height: 1.5; overflow-wrap: anywhere; }
+.flash-hint { margin: auto 0 0; padding-top: 24px; display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--text-3); font-size: 14px; }
+.flash.is-open { cursor: default; }
+.flash.is-open .flash-hint { display: none; }
+.flash-back { margin-top: 16px; padding-top: 16px; border-top: 1.5px dashed var(--line); display: grid; gap: 10px; animation: opt-in .35s var(--ease); }
+.flash-ans { font-size: 16.5px; line-height: 1.6; font-weight: 600; color: var(--text); padding: 12px 14px; border-radius: 14px; background: var(--ok-50); border: 1.5px solid var(--ok); overflow-wrap: anywhere; }
+.flash-ans b { color: var(--ok); margin-right: 4px; }
+.flash.is-in { animation: card-in .35s var(--ease); }
+.flash.is-out-left { animation: card-out-left .25s ease forwards; }
+.flash.is-out-right { animation: card-out-right .25s ease forwards; }
+@keyframes card-in { from { opacity: 0; transform: translateY(14px) scale(.98); } }
+@keyframes card-out-left { to { opacity: 0; transform: translateX(-60px) rotate(-4deg); } }
+@keyframes card-out-right { to { opacity: 0; transform: translateX(60px) rotate(4deg); } }
+.btn-no { background: var(--bad-50); color: var(--bad); border: 1.5px solid color-mix(in srgb, var(--bad) 45%, transparent); }
+.btn-yes { background: var(--ok); color: #fff; }
+@media (prefers-reduced-motion: reduce) { .flash.is-in, .flash.is-out-left, .flash.is-out-right, .flash-back { animation: none; } }
+
+/* ---------- Wrong book ---------- */
+.wb-summary { display: flex; align-items: center; gap: 12px; padding: 14px 16px; margin-bottom: 12px; }
+.wb-summary strong { font-size: 22px; }
+.wb-summary span { font-size: 13.5px; color: var(--text-2); }
+.wb-item .rv-head { justify-content: space-between; }
+.wb-times { color: var(--bad); }
+.rv-why { font-size: 14px; color: var(--text-2); margin: 8px 0 0; line-height: 1.55; }
+.rv-key { display: inline-block; font-size: 13px; font-weight: 700; margin-top: 8px; padding: 4px 10px; border-radius: 99px; background: color-mix(in srgb, var(--gold) 14%, transparent); color: color-mix(in srgb, var(--gold) 70%, var(--text)); }
+.fb-key { font-weight: 700; }

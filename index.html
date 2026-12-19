@@ -55,6 +55,9 @@
       <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol>
       <symbol id="i-vibrate" viewBox="0 0 24 24"><path d="m2 8 2 2-2 2 2 2-2 2"/><path d="m22 8-2 2 2 2-2 2 2 2"/><rect x="8" y="5" width="8" height="14" rx="1"/></symbol>
       <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+      <symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 22V4"/><path d="M4 4h12l-2 4 2 4H4"/></symbol>
+      <symbol id="i-cards" viewBox="0 0 24 24"><rect x="7" y="3" width="13" height="16" rx="2"/><path d="M4 7v12a2 2 0 0 0 2 2h10"/></symbol>
+      <symbol id="i-notebook" viewBox="0 0 24 24"><path d="M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6z"/><path d="M6 3v18"/><path d="M3 7h3"/><path d="M3 12h3"/><path d="M3 17h3"/><path d="m11 10 4 4"/><path d="m15 10-4 4"/></symbol>
       <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></symbol>
       <symbol id="i-scale" viewBox="0 0 24 24"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></symbol>
       <symbol id="i-landmark" viewBox="0 0 24 24"><path d="M3 22h18"/><path d="M6 18v-7"/><path d="M10 18v-7"/><path d="M14 18v-7"/><path d="M18 18v-7"/><path d="m12 2 8 5H4z"/></symbol>
@@ -125,6 +128,18 @@
             </span>
             <svg class="i muted"><use href="#i-chevron-right"/></svg>
           </button>
+          <div class="tools">
+            <button class="card tool" type="button" id="openCards">
+              <span class="mode-icon tone-blue"><svg class="i"><use href="#i-cards"/></svg></span>
+              <span class="tool-name">Thẻ ghi nhớ</span>
+              <span class="tool-desc">Lật thẻ học nhanh đáp án</span>
+            </button>
+            <button class="card tool" type="button" id="openWrong">
+              <span class="mode-icon tone-red"><svg class="i"><use href="#i-notebook"/></svg></span>
+              <span class="tool-name">Sổ câu sai <span class="badge" id="wrongBadge" hidden>0</span></span>
+              <span class="tool-desc" id="wrongDesc">Các câu bạn hay trả lời sai</span>
+            </button>
+          </div>
           <button class="mode card" type="button" data-mode="practice">
             <span class="mode-icon tone-green"><svg class="i"><use href="#i-book"/></svg></span>
             <span class="mode-body">
@@ -210,7 +225,7 @@
       </header>
 
       <main class="scroll quiz-body" id="quizBody">
-        <div class="q-meta"><span class="chip" id="qTopic">Chủ đề</span><span class="chip chip-again" id="againChip" hidden><svg class="i i-xs"><use href="#i-rotate"/></svg>Hỏi lại</span><span class="chip chip-boost" id="boostChip" hidden><svg class="i i-xs"><use href="#i-zap"/></svg>x2 điểm</span><span class="chip chip-shield" id="shieldChip" hidden><svg class="i i-xs"><use href="#i-shield"/></svg>Khiên</span></div>
+        <div class="q-meta"><span class="chip" id="qTopic">Chủ đề</span><span class="chip chip-again" id="againChip" hidden><svg class="i i-xs"><use href="#i-rotate"/></svg>Hỏi lại</span><span class="chip chip-boost" id="boostChip" hidden><svg class="i i-xs"><use href="#i-zap"/></svg>x2 điểm</span><span class="chip chip-shield" id="shieldChip" hidden><svg class="i i-xs"><use href="#i-shield"/></svg>Khiên</span><button type="button" class="chip chip-btn" id="reportBtn" aria-label="Báo lỗi câu hỏi này"><svg class="i i-xs"><use href="#i-flag"/></svg>Báo lỗi</button></div>
         <h2 class="q-text" id="qText" tabindex="-1"></h2>
         <div class="options" id="options" role="group" aria-label="Các phương án trả lời"></div>
         <div class="explain" id="explain" hidden></div>
@@ -221,6 +236,48 @@
         <button class="btn btn-primary btn-block" id="nextBtn" type="button" hidden><span id="nextLabel">Câu tiếp theo</span><svg class="i"><use href="#i-arrow-right"/></svg></button>
       </footer>
       <div class="float-points" id="floatPoints" aria-hidden="true"></div>
+    </section>
+
+    <!-- FLASHCARDS -->
+    <section class="screen screen-quiz" data-screen="cards" hidden>
+      <header class="quiz-top">
+        <div class="quiz-top-row">
+          <button class="icon-btn" id="cardsQuit" type="button" aria-label="Thoát"><svg class="i"><use href="#i-x"/></svg></button>
+          <div class="progress" aria-hidden="true"><span class="progress-fill" id="cardsFill"></span></div>
+          <span class="counter" id="cardsCounter">1/10</span>
+        </div>
+      </header>
+      <main class="scroll quiz-body" id="cardsBody">
+        <div class="q-meta"><span class="chip" id="cardTopic">Chủ đề</span><span class="chip chip-again" id="cardAgain" hidden><svg class="i i-xs"><use href="#i-rotate"/></svg>Học lại</span><button type="button" class="chip chip-btn" id="cardReport" aria-label="Báo lỗi câu hỏi này"><svg class="i i-xs"><use href="#i-flag"/></svg>Báo lỗi</button></div>
+        <div class="flash card" id="flashCard" role="button" tabindex="0" aria-label="Lật thẻ để xem đáp án">
+          <p class="flash-q" id="cardQ"></p>
+          <p class="flash-hint" id="cardHint"><svg class="i i-sm"><use href="#i-rotate"/></svg>Tự nhớ đáp án rồi chạm để lật thẻ</p>
+          <div class="flash-back" id="cardBack" hidden></div>
+        </div>
+      </main>
+      <footer class="bottom-bar quiz-bottom">
+        <button class="btn btn-primary btn-block" id="cardFlip" type="button"><svg class="i"><use href="#i-rotate"/></svg><span>Xem đáp án</span></button>
+        <div class="btn-row" id="cardRate" hidden>
+          <button class="btn btn-no" id="cardNo" type="button"><svg class="i"><use href="#i-x"/></svg><span>Chưa nhớ</span></button>
+          <button class="btn btn-yes" id="cardYes" type="button"><svg class="i"><use href="#i-check"/></svg><span>Đã nhớ</span></button>
+        </div>
+      </footer>
+    </section>
+
+    <!-- WRONG BOOK -->
+    <section class="screen" data-screen="wrongbook" hidden>
+      <header class="topbar">
+        <button class="icon-btn" type="button" data-nav="home" aria-label="Quay lại"><svg class="i"><use href="#i-chevron-left"/></svg></button>
+        <h1 class="topbar-title">Sổ câu sai</h1>
+        <span class="icon-btn-spacer"></span>
+      </header>
+      <main class="scroll" id="wbList"></main>
+      <footer class="bottom-bar wb-bar" id="wbBar" hidden>
+        <div class="btn-row">
+          <button class="btn btn-ghost" id="wbCards" type="button"><svg class="i"><use href="#i-cards"/></svg><span>Học thẻ</span></button>
+          <button class="btn btn-primary" id="wbQuiz" type="button"><svg class="i"><use href="#i-rotate"/></svg><span id="wbQuizLabel">Làm lại</span></button>
+        </div>
+      </footer>
     </section>
 
     <!-- RESULT -->
@@ -301,6 +358,7 @@
 
   <script src="js/config.js"></script>
   <script src="js/questions.js"></script>
+  <script src="js/explanations.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

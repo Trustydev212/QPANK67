@@ -103,7 +103,9 @@
       var opts = q.options.map(function (o) { return String(o).trim(); });
       // Options that refer to other options by position must keep their order.
       var fixed = opts.some(function (o) { return /^(cả|tất cả)\s/i.test(o); });
-      out.push({ id: q.id, topic: q.topic, q: q.q.trim(), options: opts, answer: idx, note: q.note || "", fixed: fixed });
+      var ex = (window.QPAN_EXPLAIN || {})[q.id] || {};
+      out.push({ id: q.id, topic: q.topic, q: q.q.trim(), options: opts, answer: idx, note: q.note || "", fixed: fixed,
+        why: typeof ex.w === "string" ? ex.w : "", key: typeof ex.k === "string" ? ex.k : "" });
     });
     return out;
   })();
@@ -237,6 +239,8 @@
     history.pushState({ app: 2 }, "");
     if (modalOpen) { if ($("#modal").dataset.dismissible !== "0") closeModal(false); return; }
     if (current === "quiz") confirmQuit();
+    else if (current === "cards") confirmCardsQuit();
+    else if (current === "wrongbook") show("home");
     else if (current === "review") show("result");
     else if (current === "leaderboard") show(lbFrom);
     else if (current === "setup" || current === "result") show("home");
@@ -421,6 +425,10 @@
     $("#statAcc").textContent = st.answered ? Math.round(st.correct / st.answered * 100) + "%" : "–";
     $("#statDone").textContent = fmt(st.answered);
     $("#examDesc").textContent = Math.min(MODES.exam.count, BANK.length) + " câu ngẫu nhiên, " + MODES.exam.timer + " giây mỗi câu. Trả lời nhanh được thưởng điểm.";
+    var wb = wrongList();
+    $("#wrongBadge").hidden = !wb.length;
+    $("#wrongBadge").textContent = wb.length;
+    $("#wrongDesc").textContent = wb.length ? wb.length + " câu cần ôn lại" : "Chưa có câu sai nào";
     var ms = masterySummary(BANK);
     $("#learnFill").style.width = (ms.total ? ms.mastered / ms.total * 100 : 0) + "%";
     $("#learnTxt").textContent = "Đã thuộc " + ms.mastered + "/" + ms.total + (ms.weak + ms.due ? " · " + (ms.weak + ms.due) + " câu cần ôn" : "");
@@ -445,12 +453,13 @@
   var setupMode = "practice";
   function topicPool(id) { return id === "all" ? BANK : BANK.filter(function (q) { return q.topic === id; }); }
   function renderSetup() {
-    var learn = setupMode === "learn";
+    var learn = setupMode === "learn" || setupMode === "cards";
+    var cardsMode = setupMode === "cards";
     if (prefs.topic !== "all" && !TOPIC_MAP[prefs.topic]) prefs.topic = "all";
-    $("#setupTitle").textContent = learn ? "Học thông minh" : "Luyện tập";
+    $("#setupTitle").textContent = cardsMode ? "Thẻ ghi nhớ" : learn ? "Học thông minh" : "Luyện tập";
     $("#shuffleRow").hidden = learn;
     $("#setupHint").hidden = !learn;
-    $("#setupHint").textContent = "Mỗi câu trả lời đúng sẽ được hẹn ôn lại sau 10 phút, 1, 3, 7 rồi 21 ngày. Trả lời đúng 3 lần liên tiếp là “đã thuộc”. Câu sai được hỏi lại sau vài câu.";
+    $("#setupHint").textContent = cardsMode ? "Đọc câu hỏi, tự nhớ đáp án rồi lật thẻ. Chấm “Đã nhớ” hoặc “Chưa nhớ”; thẻ chưa nhớ sẽ quay lại sau vài thẻ. Thẻ ưu tiên câu hay sai và câu đến hạn ôn." : "Mỗi câu trả lời đúng sẽ được hẹn ôn lại sau 10 phút, 1, 3, 7 rồi 21 ngày. Trả lời đúng 3 lần liên tiếp là “đã thuộc”. Câu sai được hỏi lại sau vài câu.";
     var items = [{ id: "all", short: "Trộn tất cả chuyên đề", name: "Ngẫu nhiên mọi chuyên đề", icon: "grid", tone: "gold" }].concat(DATA.topics);
     $("#topicList").innerHTML = items.map(function (t) {
       var n = topicCount(t.id);
@@ -467,27 +476,28 @@
     });
     var max = topicCount(prefs.topic);
     var key = learn ? "learnCount" : "count";
-    var counts = learn ? [10, 15, 20].filter(function (c) { return c <= max; }) : [10, 20, 30].filter(function (c) { return c < max; }).concat([0]);
+    var counts = learn ? [10, 20].filter(function (c) { return c < max; }).concat([0]) : [10, 20, 30].filter(function (c) { return c < max; }).concat([0]);
     if (!counts.length) counts = [max];
-    if (counts.indexOf(prefs[key]) < 0) prefs[key] = learn ? counts[Math.min(1, counts.length - 1)] : (counts.indexOf(20) >= 0 ? 20 : 0);
+    if (counts.indexOf(prefs[key]) < 0) prefs[key] = learn ? (counts.indexOf(20) >= 0 ? 20 : 0) : (counts.indexOf(20) >= 0 ? 20 : 0);
     $("#countSeg").innerHTML = counts.map(function (c) {
       return '<button type="button" role="radio" aria-checked="' + (prefs[key] === c) + '" class="' + (prefs[key] === c ? "is-active" : "") + '" data-count="' + c + '">' + (c ? c : "Tất cả") + "</button>";
     }).join("");
     $$("#countSeg button").forEach(function (b) {
       b.addEventListener("click", function () { prefs[key] = +b.getAttribute("data-count"); Store.set(KEYS.prefs, prefs); renderSetup(); });
     });
-    $("#startLabel").textContent = (learn ? "Bắt đầu học · " : "Bắt đầu · ") + (prefs[key] || max) + " câu";
+    $("#startLabel").textContent = (cardsMode ? "Bắt đầu lật thẻ · " : learn ? "Bắt đầu học · " : "Bắt đầu · ") + (prefs[key] || max) + (cardsMode ? " thẻ" : " câu");
     $("#shuffleToggle").checked = !!prefs.shuffle;
   }
   $("#shuffleToggle").addEventListener("change", function () { prefs.shuffle = this.checked; Store.set(KEYS.prefs, prefs); });
   function startLearn(topic, count) {
     var pool = topicPool(topic);
     if (!pool.length) { toast("Chủ đề này chưa có câu hỏi."); return; }
-    var picked = pickLearn(pool, count || 15);
+    var picked = pickLearn(pool, count || pool.length);
     startGame("learn", picked, { count: picked.length, shuffleOptions: true, topic: topic, keepOrder: true, learnCount: count });
   }
   $("#startPractice").addEventListener("click", function () {
     if (setupMode === "learn") return startLearn(prefs.topic, prefs.learnCount);
+    if (setupMode === "cards") return startCards(pickLearn(topicPool(prefs.topic), prefs.learnCount || topicCount(prefs.topic)), prefs.topic);
     var pool = topicPool(prefs.topic);
     if (!pool.length) { toast("Chủ đề này chưa có câu hỏi."); return; }
     startGame("practice", pool, { count: prefs.count || pool.length, shuffleOptions: prefs.shuffle, topic: prefs.topic });
@@ -769,7 +779,10 @@
         (useDiff ? '<div class="fb-small">Phần tô xanh là chỗ khác so với phương án bạn chọn, phần gạch đỏ là chỗ sai hoặc thừa.</div>' : "") + "</div>";
     }
 
-    if (/^(cả \d|tất cả)/i.test(right) && !/sai/i.test(right) && cq.options.length > 2) {
+    if (cq.src.why || cq.src.key) {
+      html += '<div class="fb-block fb-tip"><div class="fb-label">' + icon("lightbulb", "i-sm") + "Vì sao đúng</div>" + esc(cq.src.why) +
+        (cq.src.key ? '<div class="fb-small fb-key">Ghi nhớ: ' + esc(cq.src.key) + "</div>" : "") + "</div>";
+    } else if (/^(cả \d|tất cả)/i.test(right) && !/sai/i.test(right) && cq.options.length > 2) {
       var others = cq.options.map(function (_, i) { return LETTERS[i]; }).filter(function (_, i) { return i !== cq.answer && !/^(cả|tất cả)\b/i.test(cq.options[i]); });
       html += '<div class="fb-block fb-tip"><div class="fb-label">' + icon("lightbulb", "i-sm") + "Mẹo nhớ</div>Các phương án " + others.join(", ") +
         " đều là nội dung đúng, nên đáp án là “" + esc(right) + "”.</div>";
@@ -912,6 +925,16 @@
     }
   }
   $("#quitBtn").addEventListener("click", confirmQuit);
+  $("#reportBtn").addEventListener("click", function () {
+    if (!game) return;
+    var cq = game.qs[game.i];
+    var wasRunning = !!timerId && !game.locked;
+    var left = wasRunning ? remaining() : 0;
+    if (wasRunning) stopTimer();
+    openReport(cq.src, function () {
+      if (game && !game.locked && wasRunning) { game.deadline = Date.now() + left; stopTimer(); timerId = setInterval(tick, 100); }
+    });
+  });
 
   /* ------------------------------------------------------------------
    * Finish & results
@@ -1033,6 +1056,8 @@
       var html = '<article class="card rv">' + status + '<p class="rv-q">' + esc(q.src.q) + "</p>";
       if (!q.correct && q.picked >= 0) html += '<div class="rv-a bad">' + icon("x") + "<span><strong>" + LETTERS[q.picked] + ".</strong> " + esc(q.options[q.picked]) + "</span></div>";
       html += '<div class="rv-a ok">' + icon("check") + "<span><strong>" + LETTERS[q.answer] + ".</strong> " + esc(q.options[q.answer]) + "</span></div>";
+      if (q.src.why) html += '<p class="rv-why">' + esc(q.src.why) + "</p>";
+      if (q.src.key) html += '<span class="rv-key">' + esc(q.src.key) + "</span>";
       if (q.src.note) html += '<p class="rv-ex">' + esc(q.src.note) + "</p>";
       return html + "</article>";
     }).join("");
@@ -1121,7 +1146,11 @@
         send(mode, e).then(function () { unqueue(mode, e); }, function (err) { if (err.status && err.status < 500 && err.status !== 429 && err.status !== 404) unqueue(mode, e); });
       });
     }
-    return { enabled: enabled, board: board, submit: submit, flush: flush, cached: function (m) { return cache[m]; } };
+    function report(r) {
+      if (!enabled) return Promise.reject(new Error("offline"));
+      return req("/rest/v1/rpc/submit_report", { method: "POST", body: JSON.stringify(r) });
+    }
+    return { enabled: enabled, board: board, submit: submit, flush: flush, report: report, cached: function (m) { return cache[m]; } };
   })();
 
   function getBoard(mode) {
@@ -1218,6 +1247,189 @@
     var note = online ? "Bảng chung của mọi người chơi · mỗi người giữ điểm cao nhất · Top " + LB_MAX : "Bảng xếp hạng lưu trên thiết bị này · Top " + LB_MAX;
     $("#lbList").innerHTML = podium + '<div class="card lb-list">' + rows + '</div><p class="foot-note">' + note + "</p>";
   }
+
+  /* ------------------------------------------------------------------
+   * Report a problem with a question
+   * ------------------------------------------------------------------ */
+  var REASONS = [["answer", "Đáp án sai"], ["typo", "Lỗi chính tả, sai chữ"], ["unclear", "Câu hỏi hoặc phương án khó hiểu"], ["other", "Lỗi khác"]];
+  function openReport(src, after) {
+    var body = '<p class="report-q">' + esc(src.q) + '</p><div class="report-reasons" role="radiogroup">' +
+      REASONS.map(function (r, i) { return '<label><input type="radio" name="rp" value="' + r[0] + '"' + (i ? "" : " checked") + ">" + r[1] + "</label>"; }).join("") +
+      '</div><textarea class="report-note" id="reportNote" maxlength="500" placeholder="Mô tả thêm (không bắt buộc), ví dụ: đáp án đúng phải là B"></textarea>';
+    openModal({
+      icon: "flag", tone: "gold", title: "Báo lỗi câu hỏi", body: body,
+      actions: [
+        { label: "Gửi báo lỗi", cls: "btn-primary", icon: "arrow-right", onClick: function () {
+          var r = $('#modal input[name="rp"]:checked');
+          var payload = { p_qid: src.id, p_reason: r ? r.value : "other", p_detail: normalizeName($("#reportNote").value).slice(0, 500),
+            p_pid: player ? player.id : "panon000", p_name: player ? player.name : "", p_question: src.q.slice(0, 600) };
+          sendReport(payload);
+          if (after) after();
+        } },
+        { label: "Huỷ", cls: "btn-text", onClick: function () { if (after) after(); } }
+      ],
+      onDismiss: after
+    });
+  }
+  function sendReport(payload) {
+    if (!Online.enabled) { toast("Chưa kết nối máy chủ, chưa gửi được báo lỗi."); return; }
+    Online.report(payload).then(function () { toast("Đã gửi báo lỗi. Cảm ơn bạn!"); }, function (err) {
+      if (err && err.status === 404) toast("Máy chủ chưa sẵn sàng nhận báo lỗi.");
+      else if (err && err.status && err.status < 500) toast("Bạn đã gửi quá nhiều báo lỗi, thử lại sau.");
+      else toast("Không gửi được, kiểm tra kết nối mạng.");
+    });
+  }
+
+  /* ------------------------------------------------------------------
+   * Wrong book: questions answered wrong that are not yet mastered again
+   * ------------------------------------------------------------------ */
+  function wrongList() {
+    return BANK.filter(function (q) { var m = mastery[q.id]; return m && m.w > 0 && m.b < MASTERED_BOX; })
+      .sort(function (a, b) { var ma = mastery[a.id], mb = mastery[b.id]; return mb.w - ma.w || ma.b - mb.b || mb.d - ma.d; });
+  }
+  function renderWrongBook() {
+    var list = wrongList();
+    $("#wbBar").hidden = !list.length;
+    if (!list.length) {
+      $("#wbList").innerHTML = '<div class="empty"><span class="mode-icon tone-green">' + icon("check-circle") + "</span><h3>Sổ câu sai đang trống</h3><p>Các câu bạn trả lời sai ở mọi chế độ sẽ được ghi vào đây, cho tới khi bạn trả lời đúng 3 lần liên tiếp.</p></div>";
+      return;
+    }
+    var n = Math.min(20, list.length);
+    $("#wbQuizLabel").textContent = "Làm lại " + n + " câu";
+    $("#wbList").innerHTML = '<div class="card wb-summary"><span class="mode-icon tone-red">' + icon("notebook") + "</span><div><strong>" + list.length + "</strong><span> câu cần ôn lại · sắp xếp theo số lần sai</span></div></div>" +
+      list.map(function (q) {
+        var m = mastery[q.id], t = TOPIC_MAP[q.topic];
+        return '<article class="card rv wb-item"><div class="rv-head"><span>' + esc(t ? t.short : "") + '</span><span class="wb-times">Sai ' + m.w + " lần" + dots(m.b) + "</span></div>" +
+          '<p class="rv-q">' + esc(q.q) + "</p>" +
+          '<div class="rv-a ok">' + icon("check") + "<span>" + esc(q.options[q.answer]) + "</span></div>" +
+          (q.why ? '<p class="rv-why">' + esc(q.why) + "</p>" : "") +
+          (q.key ? '<span class="rv-key">' + esc(q.key) + "</span>" : "") + "</article>";
+      }).join("");
+  }
+  $("#openWrong").addEventListener("click", function () { renderWrongBook(); show("wrongbook"); });
+  $("#wbQuiz").addEventListener("click", function () {
+    var list = wrongList().slice(0, 20);
+    if (list.length) startGame("learn", list, { count: list.length, shuffleOptions: true, topic: "all", keepOrder: true, learnCount: list.length });
+  });
+  $("#wbCards").addEventListener("click", function () {
+    var list = wrongList().slice(0, 20);
+    if (list.length) startCards(list, "all");
+  });
+
+  /* ------------------------------------------------------------------
+   * Flashcards: recall first, then self-grade; "not yet" cards come back
+   * ------------------------------------------------------------------ */
+  var deck = null;
+  $("#openCards").addEventListener("click", function () { setupMode = "cards"; renderSetup(); show("setup"); });
+  function startCards(list, topic) {
+    if (!list.length) { toast("Chưa có thẻ nào."); return; }
+    deck = { cards: list.map(function (q) { return { q: q, again: false, tries: 0 }; }), i: 0, open: false, yes: 0, no: 0, topic: topic, firstTotal: list.length };
+    show("cards");
+    renderCard();
+  }
+  function renderCard() {
+    var c = deck.cards[deck.i], q = c.q, t = TOPIC_MAP[q.topic];
+    deck.open = false;
+    $("#cardsCounter").textContent = (deck.i + 1) + "/" + deck.cards.length;
+    $("#cardsFill").style.width = (deck.i / deck.cards.length * 100) + "%";
+    $("#cardTopic").textContent = t ? t.short : "";
+    $("#cardAgain").hidden = !c.again;
+    $("#cardQ").textContent = q.q;
+    $("#cardBack").hidden = true;
+    $("#cardBack").innerHTML = "";
+    var f = $("#flashCard");
+    f.className = "flash card";
+    void f.offsetWidth;
+    f.classList.add("is-in");
+    $("#cardFlip").hidden = false;
+    $("#cardRate").hidden = true;
+    $("#cardsBody").scrollTop = 0;
+  }
+  function flipCard() {
+    if (!deck || deck.open) return;
+    deck.open = true;
+    var q = deck.cards[deck.i].q;
+    var html = '<div class="flash-ans"><b>' + LETTERS[q.answer] + ".</b>" + esc(q.options[q.answer]) + "</div>";
+    if (q.why || q.key) html += '<div class="fb-block fb-tip"><div class="fb-label">' + icon("lightbulb", "i-sm") + "Vì sao đúng</div>" + esc(q.why) + (q.key ? '<div class="fb-small fb-key">Ghi nhớ: ' + esc(q.key) + "</div>" : "") + "</div>";
+    if (q.note) html += '<div class="fb-block fb-tip"><div class="fb-label">' + icon("info", "i-sm") + "Ghi chú</div>" + esc(q.note) + "</div>";
+    $("#cardBack").innerHTML = html;
+    $("#cardBack").hidden = false;
+    $("#flashCard").classList.add("is-open");
+    $("#cardFlip").hidden = true;
+    $("#cardRate").hidden = false;
+    beep("tick");
+    setTimeout(function () { try { $("#cardBack").scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) { /* ignore */ } }, 60);
+  }
+  function rateCard(ok) {
+    if (!deck || !deck.open) return;
+    var c = deck.cards[deck.i];
+    recordMastery(c.q.id, ok);
+    if (ok) { deck.yes++; beep("ok"); buzz(12); }
+    else {
+      deck.no++;
+      if (c.tries < 2) deck.cards.splice(Math.min(deck.i + 4, deck.cards.length), 0, { q: c.q, again: true, tries: c.tries + 1 });
+    }
+    var f = $("#flashCard");
+    f.classList.add(ok ? "is-out-right" : "is-out-left");
+    deck.open = false;
+    setTimeout(function () {
+      if (!deck) return;
+      if (deck.i >= deck.cards.length - 1) return finishCards();
+      deck.i++;
+      renderCard();
+    }, 220);
+  }
+  function finishCards() {
+    var d = deck;
+    var notYet = [];
+    d.cards.forEach(function (c) { var m = mastery[c.q.id]; if (m && m.b === 0 && notYet.indexOf(c.q) < 0) notYet.push(c.q); });
+    beep("end");
+    show("home");
+    deck = null;
+    openModal({
+      icon: "cards", tone: "blue", title: "Xong " + d.firstTotal + " thẻ",
+      body: "<p>Đã nhớ " + d.yes + " lượt · chưa nhớ " + d.no + " lượt.</p>" + (notYet.length ? "<p>" + notYet.length + " thẻ vẫn chưa nhớ đã được ghi vào Sổ câu sai.</p>" : "<p>Bạn đã nhớ hết các thẻ trong lượt này.</p>"),
+      actions: (notYet.length ? [{ label: "Học lại " + notYet.length + " thẻ chưa nhớ", cls: "btn-primary", icon: "rotate", onClick: function () { setTimeout(function () { startCards(notYet, d.topic); }, 0); } }] : [])
+        .concat([{ label: "Lượt thẻ mới", cls: notYet.length ? "btn-ghost" : "btn-primary", icon: "cards", onClick: function () { setTimeout(function () { startCards(pickLearn(topicPool(d.topic), d.firstTotal), d.topic); }, 0); } },
+          { label: "Về trang chủ", cls: "btn-text" }])
+    });
+  }
+  function confirmCardsQuit() {
+    if (!deck) return show("home");
+    openModal({
+      icon: "alert", tone: "red", title: "Dừng lật thẻ?",
+      body: "<p>Các thẻ đã chấm vẫn được lưu vào tiến độ học.</p>",
+      actions: [
+        { label: "Tiếp tục", cls: "btn-primary" },
+        { label: "Thoát", cls: "btn-ghost", onClick: function () { deck = null; show("home"); } }
+      ]
+    });
+  }
+  $("#cardsQuit").addEventListener("click", confirmCardsQuit);
+  $("#flashCard").addEventListener("click", function (e) { if (!e.target.closest(".flash-back")) flipCard(); });
+  $("#flashCard").addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flipCard(); } });
+  $("#cardFlip").addEventListener("click", flipCard);
+  $("#cardYes").addEventListener("click", function () { rateCard(true); });
+  $("#cardNo").addEventListener("click", function () { rateCard(false); });
+  $("#cardReport").addEventListener("click", function () { if (deck) openReport(deck.cards[deck.i].q); });
+  document.addEventListener("keydown", function (e) {
+    if (current !== "cards" || modalOpen || !deck) return;
+    if (!deck.open && (e.key === " " || e.key === "Enter")) { e.preventDefault(); flipCard(); }
+    else if (deck.open && (e.key === "1" || e.key === "ArrowLeft")) rateCard(false);
+    else if (deck.open && (e.key === "2" || e.key === "ArrowRight")) rateCard(true);
+  });
+  // Swipe left / right on an opened card to grade it.
+  (function () {
+    var x0 = null, y0 = null;
+    var el = $("#flashCard");
+    el.addEventListener("touchstart", function (e) { if (deck && deck.open) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; } }, { passive: true });
+    el.addEventListener("touchend", function (e) {
+      if (x0 === null) return;
+      var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+      x0 = null;
+      if (Math.abs(dx) > 80 && Math.abs(dx) > Math.abs(dy) * 1.5) rateCard(dx > 0);
+    });
+  })();
 
   /* ------------------------------------------------------------------
    * Boot

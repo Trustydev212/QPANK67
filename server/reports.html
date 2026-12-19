@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SQL bảng xếp hạng</title><meta name="robots" content="noindex">
+<style>body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#0e1612;color:#e8efe9;padding:16px}
+button{position:sticky;top:8px;width:100%;min-height:52px;border:0;border-radius:14px;background:#3fae6a;color:#06140b;font:700 17px system-ui;margin-bottom:12px}
+pre{white-space:pre-wrap;word-break:break-word;font-size:12px;background:#17221b;padding:12px;border-radius:12px}</style></head>
+<body><button id="b" type="button">Sao chép toàn bộ SQL</button><pre id="s">-- QPAN Quiz: question error reports. Run once in Supabase &gt; SQL Editor (after supabase.sql).
+-- Reports are write-only for players; read them in Table Editor &gt; reports.
+
+create table if not exists public.reports (
+  id         bigint generated always as identity primary key,
+  qid        text        not null check (char_length(qid) between 1 and 20),
+  reason     text        not null check (reason in (&#x27;answer&#x27;, &#x27;typo&#x27;, &#x27;unclear&#x27;, &#x27;other&#x27;)),
+  detail     text        not null default &#x27;&#x27; check (char_length(detail) &lt;= 500),
+  pid        text        not null check (pid ~ &#x27;^p[a-z0-9]{6,24}$&#x27;),
+  name       text        not null default &#x27;&#x27; check (char_length(name) &lt;= 24),
+  question   text        not null default &#x27;&#x27; check (char_length(question) &lt;= 600),
+  status     text        not null default &#x27;new&#x27;,
+  created_at timestamptz not null default now()
+);
+create index if not exists reports_qid_idx on public.reports (qid);
+
+alter table public.reports enable row level security;
+revoke all on public.reports from anon, authenticated;
+
+create or replace function public.submit_report(
+  p_qid text, p_reason text, p_detail text, p_pid text, p_name text, p_question text
+) returns json
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  n int;
+begin
+  if p_pid !~ &#x27;^p[a-z0-9]{6,24}$&#x27; then raise exception &#x27;bad player id&#x27;; end if;
+  if p_reason not in (&#x27;answer&#x27;, &#x27;typo&#x27;, &#x27;unclear&#x27;, &#x27;other&#x27;) then raise exception &#x27;bad reason&#x27;; end if;
+  if coalesce(p_qid, &#x27;&#x27;) = &#x27;&#x27; then raise exception &#x27;bad question id&#x27;; end if;
+  select count(*) into n from public.reports where pid = p_pid and created_at &gt; now() - interval &#x27;1 hour&#x27;;
+  if n &gt;= 20 then raise exception &#x27;too many reports&#x27;; end if;
+  select count(*) into n from public.reports where created_at &gt; now() - interval &#x27;1 hour&#x27;;
+  if n &gt;= 500 then raise exception &#x27;too many reports&#x27;; end if;
+  insert into public.reports (qid, reason, detail, pid, name, question)
+  values (left(p_qid, 20), p_reason,
+          left(regexp_replace(coalesce(p_detail, &#x27;&#x27;), &#x27;[[:cntrl:]]&#x27;, &#x27; &#x27;, &#x27;g&#x27;), 500),
+          p_pid, left(coalesce(p_name, &#x27;&#x27;), 24), left(coalesce(p_question, &#x27;&#x27;), 600));
+  return json_build_object(&#x27;ok&#x27;, true);
+end;
+$$;
+
+revoke all on function public.submit_report(text, text, text, text, text, text) from public;
+grant execute on function public.submit_report(text, text, text, text, text, text) to anon, authenticated;
+</pre>
+<script>document.getElementById("b").onclick=function(){var t=document.getElementById("s").textContent,b=this;
+function ok(){b.textContent="Đã sao chép, dán vào Supabase SQL Editor"}
+if(navigator.clipboard)navigator.clipboard.writeText(t).then(ok,fb);else fb();
+function fb(){var a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();document.execCommand("copy");a.remove();ok()}}</script>
+</body></html>
