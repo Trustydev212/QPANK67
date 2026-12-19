@@ -748,3 +748,19 @@ body { word-break: normal; overflow-wrap: break-word; hyphens: manual; }
 .float-points.go { animation: pts-pop 1.1s var(--ease); }
 @keyframes pts-pop { 0% { opacity: 0; transform: translateX(-10px) scale(.7); } 18% { opacity: 1; transform: translateX(0) scale(1.08); } 30% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-10px); } }
 .options.no-clamp .opt .opt-text { display: block; -webkit-line-clamp: unset; overflow: visible; }
+
+/* ---------- Wrong-book feedback ---------- */
+.result-badge { position: relative; }
+.result-wb { background: var(--surface-2); color: var(--text-2); max-width: 100%; text-wrap: balance; }
+.result-wb.is-done { background: var(--ok-50); color: var(--ok); }
+.result-hero .result-rank + .result-rank { margin-top: 8px; }
+.fb-wb {
+  display: flex; align-items: flex-start; gap: 10px; margin-top: 10px; padding: 10px 12px;
+  border-radius: 12px; background: var(--surface-2); color: var(--text-2); font-size: 14px;
+}
+.fb-wb .i { flex: none; margin-top: 2px; }
+.fb-wb strong { display: block; color: var(--text); font-size: 14.5px; }
+.fb-wb.is-cleared { background: var(--ok-50); }
+.fb-wb.is-cleared .i, .fb-wb.is-cleared strong { color: var(--ok); }
+.streak-pop.is-green { background: linear-gradient(135deg, #16a34a, #059669); box-shadow: 0 10px 30px rgba(34, 197, 94, .35); }
+.streak-pop.is-gold { background: linear-gradient(135deg, #f59e0b, #eab308); box-shadow: 0 10px 30px rgba(234, 179, 8, .4); }
