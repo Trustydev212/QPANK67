@@ -129,7 +129,7 @@
     "Chủ nghĩa đế quốc và chủ nghĩa ly khai.",
     "Chủ nghĩa đế quốc và các thế lực phản động.",
     "Các thế lực phản cách mạng trong và ngoài nước."
-  ], "B", "Đề gốc có hai phương án C và D trùng nhau nên đã gộp lại.");
+  ], "B", "Đề gốc có hai phương án trùng nhau nên đã gộp lại.");
   Q(T, "Trong chiến tranh nhân dân, điểm yếu cơ bản của kẻ thù là:", [
     "Không biết được địa hình, thời tiết của ta.",
     "Cuộc chiến tranh phi nghĩa bị loài người phản đối.",
@@ -421,7 +421,7 @@
     "Là mặt trận quan trọng nhất, chủ yếu nhất.",
     "Là mặt trận quyết định thắng lợi trực tiếp.",
     "Là cơ sở để tạo ra sức mạnh quân sự."
-  ], "C", "Đề gốc có hai phương án B và D trùng nhau nên đã gộp lại.");
+  ], "C", "Đề gốc có hai phương án trùng nhau nên đã gộp lại.");
   Q(T, "Sau Cách mạng tháng Tám năm 1945, đối tượng tác chiến của quân và dân ta là?", [
     "Quân đội Anh, quân đội Tưởng.", "Quân đội Nhật, quân đội Pháp.", "Quân đội Nhật, quân đội Tưởng.", "Quân đội Pháp xâm lược."
   ], "D");
@@ -701,7 +701,7 @@
     "Tạo sức mạnh tổng hợp của đất nước cả về chính trị, quân sự, an ninh, kinh tế, văn hóa xã hội, khoa học, công nghệ để giữ vững hòa bình, ổn định, đẩy lùi, ngăn chặn nguy cơ chiến tranh, sẵn sàng đánh thắng chiến tranh xâm lược dưới mọi hình thức và quy mô. Đồng thời, tạo thế chủ động cho sự nghiệp xây dựng và bảo vệ Tổ quốc.",
     "Tạo sức mạnh tổng hợp của đất nước cả về chính trị, quân sự, an ninh, kinh tế để giữ vững hòa bình, ổn định, đẩy lùi, ngăn chặn nguy cơ chiến tranh, sẵn sàng đánh thắng chiến tranh xâm lược dưới mọi hình thức và quy mô. Đồng thời, tạo thế chủ động cho sự nghiệp xây dựng và bảo vệ Tổ quốc.",
     "Tạo sức mạnh tổng hợp của đất nước cả về chính trị, quân sự, an ninh, kinh tế, văn hóa xã hội, khoa học, công nghệ để giữ vững hòa bình, ổn định, đẩy lùi, ngăn chặn nguy cơ chiến tranh, sẵn sàng đánh thắng chiến tranh xâm lược dưới mọi hình thức và quy mô."
-  ], "D", "Đáp án theo đề gốc là D (không có vế “Đồng thời…”).");
+  ], "D", "Đáp án theo đề gốc là phương án không có vế “Đồng thời…”.");
   Q(T, "Nội dung bảo vệ vững chắc độc lập, chủ quyền, thống nhất, toàn vẹn lãnh thổ là gì?", [
     "Bảo vệ chủ quyền mọi vùng đất, vùng trời, vùng biển, hải đảo và thềm lục địa thiêng liêng của Tổ quốc, kiên quyết đập tan mọi âm mưu và hành động xâm phạm chủ quyền, thống nhất và toàn vẹn lãnh thổ của Tổ quốc.",
     "Bảo vệ mục tiêu, con đường đi lên chủ nghĩa xã hội.",
@@ -773,7 +773,7 @@
     "Kết hợp xây dựng hạ tầng cơ sở kinh tế với cơ sở hạ tầng quốc phòng; không ngừng cải thiện đời sống vật chất, tinh thần cho các lực lượng vũ trang nhân dân.",
     "Có kế hoạch chuyển sản xuất từ thời bình sang thời chiến và duy trì sự phát triển của nền kinh tế.",
     CA3
-  ], "C", "Đáp án theo đề gốc là C.");
+  ], "C", "Đáp án theo đề gốc.");
   Q(T, "Nội dung xây dựng tiềm lực khoa học, công nghệ trong xây dựng tiềm lực quốc phòng, an ninh ngày càng vững mạnh là gì?", [
     "Huy động tổng lực các khoa học, công nghệ quốc gia, trong đó khoa học quân sự, an ninh làm nòng cốt để nghiên cứu các vấn đề về quân sự, an ninh, về sửa chữa, cải tiến, sản xuất các loại vũ khí trang bị. Thực hiện tốt công tác đào tạo, bồi dưỡng, sử dụng có hiệu quả đội ngũ cán bộ khoa học kỹ thuật.",
     "Phối hợp giữa các ngành KH-CN trong và ngoài quân đội nghiên cứu các vấn đề về: chiến lược BVTQ, xây dựng LLVT, phát triển công nghiệp quốc phòng, khoa học quân sự Việt Nam trong điều kiện chiến tranh công nghệ cao.",
@@ -867,7 +867,7 @@
   ], "A");
   Q(T, "Phong trào toàn dân bảo vệ ANTQ giữ vị trí như thế nào trong sự nghiệp bảo vệ an ninh quốc gia, giữ gìn trật tự an toàn xã hội?", [
     "Chiến lược, là nền tảng cơ bản.", "Chiến lược quan trọng, là tiền đề cơ bản.", "Chiến lược, là điều kiện tiên quyết."
-  ], "A", "Đề gốc có hai phương án C và D trùng nhau nên đã gộp lại.");
+  ], "A", "Đề gốc có hai phương án trùng nhau nên đã gộp lại.");
   Q(T, "Lực lượng nào giữ vai trò nòng cốt vận động, hướng dẫn quần chúng nhân dân thực hiện phong trào toàn dân bảo vệ an ninh Tổ quốc?", [
     "Công an nhân dân.", "Lực lượng vũ trang nhân dân.", "Quân đội nhân dân.", "Lực lượng vũ trang và DQTV."
   ], "A");

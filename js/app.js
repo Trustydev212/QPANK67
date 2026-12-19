@@ -40,6 +40,10 @@
     for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
     return a;
   }
+  // Keep short tails ("Chuyên đề 4", "– ANND", ", HCM") on the same line as the word before.
+  function glue(s) {
+    return esc(s).replace(/ ([–-]) /g, "&nbsp;$1 ").replace(/\s(\S{1,4})$/, "&nbsp;$1");
+  }
   function fmt(n) { return Number(n || 0).toLocaleString("vi-VN"); }
   function initials(name) {
     var parts = String(name || "?").trim().split(/\s+/);
@@ -469,7 +473,7 @@
       var bar = '<span class="mastery"><span class="mastery-bar"><span class="mastery-fill" style="width:' + (sm.mastered / n * 100) + '%"></span></span></span>';
       return '<button type="button" role="radio" aria-checked="' + on + '" title="' + esc(t.name) + '" class="card topic' + (t.id === "all" ? " topic-all" : "") + (on ? " is-active" : "") + '" data-topic="' + esc(t.id) + '">' +
         '<span class="mode-icon tone-' + esc(t.tone || "green") + '">' + icon(t.icon || "book") + "</span>" +
-        '<span class="topic-body"><span class="topic-name">' + esc(t.short) + '</span><span class="topic-count">' + (learn ? "Thuộc " + sm.mastered + "/" + n : n + " câu") + (t.id === "all" ? " · " + esc(t.name.toLowerCase()) : "") + "</span>" + bar + "</span></button>";
+        '<span class="topic-body"><span class="topic-name">' + glue(t.short) + '</span><span class="topic-count">' + (learn ? "Thuộc " + sm.mastered + "/" + n : n + " câu") + (t.id === "all" ? " · " + esc(t.name.toLowerCase()) : "") + "</span>" + bar + "</span></button>";
     }).join("");
     $$("#topicList .topic").forEach(function (b) {
       b.addEventListener("click", function () { prefs.topic = b.getAttribute("data-topic"); Store.set(KEYS.prefs, prefs); renderSetup(); });
@@ -513,6 +517,7 @@
       src: q,
       options: order.map(function (i) { return q.options[i]; }),
       answer: order.indexOf(q.answer),
+      order: order,
       picked: null,
       correct: false,
       points: 0,
@@ -699,6 +704,7 @@
       else b.classList.add("is-dim");
     });
 
+    $("#options").classList.toggle("no-clamp", /^(cả|tất cả)/i.test(cq.options[cq.answer]));
     if (cq.correct) celebrate($('#options .opt[data-i="' + cq.answer + '"]'));
     else flashBad();
     if (gained) floatPoints("+" + fmt(gained));
@@ -752,6 +758,17 @@
     });
     return out + (open ? "</" + tag + ">" : "");
   }
+  // Explanations name options by their original letters; rename them to the letters shown after shuffling.
+  function relabel(text, cq) {
+    var s = esc(text);
+    if (!cq.order) return s;
+    var n = cq.options.length;
+    return s.replace(/(^|[^A-Za-zÀ-ỹ])([A-F])(?=$|[^A-Za-zÀ-ỹ])/g, function (all, pre, L) {
+      var orig = LETTERS.indexOf(L);
+      if (orig < 0 || orig >= n) return all;
+      return pre + LETTERS[cq.order.indexOf(orig)];
+    });
+  }
   function feedbackHtml(cq, picked, gained, shielded, mrec) {
     var right = cq.options[cq.answer];
     var html;
@@ -780,14 +797,14 @@
     }
 
     if (cq.src.why || cq.src.key) {
-      html += '<div class="fb-block fb-tip"><div class="fb-label">' + icon("lightbulb", "i-sm") + "Vì sao đúng</div>" + esc(cq.src.why) +
-        (cq.src.key ? '<div class="fb-small fb-key">Ghi nhớ: ' + esc(cq.src.key) + "</div>" : "") + "</div>";
+      html += '<div class="fb-block fb-tip"><div class="fb-label">' + icon("lightbulb", "i-sm") + "Vì sao đúng</div>" + relabel(cq.src.why, cq) +
+        (cq.src.key ? '<div class="fb-small fb-key">Ghi nhớ: ' + relabel(cq.src.key, cq) + "</div>" : "") + "</div>";
     } else if (/^(cả \d|tất cả)/i.test(right) && !/sai/i.test(right) && cq.options.length > 2) {
       var others = cq.options.map(function (_, i) { return LETTERS[i]; }).filter(function (_, i) { return i !== cq.answer && !/^(cả|tất cả)\b/i.test(cq.options[i]); });
       html += '<div class="fb-block fb-tip"><div class="fb-label">' + icon("lightbulb", "i-sm") + "Mẹo nhớ</div>Các phương án " + others.join(", ") +
         " đều là nội dung đúng, nên đáp án là “" + esc(right) + "”.</div>";
     }
-    if (cq.src.note) html += '<div class="fb-block fb-tip"><div class="fb-label">' + icon("info", "i-sm") + "Ghi chú</div>" + esc(cq.src.note) + "</div>";
+    if (cq.src.note) html += '<div class="fb-block fb-tip"><div class="fb-label">' + icon("info", "i-sm") + "Ghi chú</div>" + relabel(cq.src.note, cq) + "</div>";
 
     if (mrec && game.mode === "learn") {
       html += '<div class="fb-small">Mức nhớ' + dots(mrec.b) + " · " + (cq.correct ? reviewText(mrec) : "câu này sẽ được hỏi lại sau vài câu") + "</div>";
@@ -1056,9 +1073,9 @@
       var html = '<article class="card rv">' + status + '<p class="rv-q">' + esc(q.src.q) + "</p>";
       if (!q.correct && q.picked >= 0) html += '<div class="rv-a bad">' + icon("x") + "<span><strong>" + LETTERS[q.picked] + ".</strong> " + esc(q.options[q.picked]) + "</span></div>";
       html += '<div class="rv-a ok">' + icon("check") + "<span><strong>" + LETTERS[q.answer] + ".</strong> " + esc(q.options[q.answer]) + "</span></div>";
-      if (q.src.why) html += '<p class="rv-why">' + esc(q.src.why) + "</p>";
-      if (q.src.key) html += '<span class="rv-key">' + esc(q.src.key) + "</span>";
-      if (q.src.note) html += '<p class="rv-ex">' + esc(q.src.note) + "</p>";
+      if (q.src.why) html += '<p class="rv-why">' + relabel(q.src.why, q) + "</p>";
+      if (q.src.key) html += '<span class="rv-key">' + relabel(q.src.key, q) + "</span>";
+      if (q.src.note) html += '<p class="rv-ex">' + relabel(q.src.note, q) + "</p>";
       return html + "</article>";
     }).join("");
   }

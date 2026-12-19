@@ -1,5 +1,5 @@
 /* Offline cache: network-first for pages, cache-first for static assets. Bump VERSION on every release. */
-var VERSION = "qpan-v9";
+var VERSION = "qpan-v10";
 var ASSETS = ["./", "index.html", "css/style.css", "js/config.js", "js/questions.js", "js/explanations.js", "js/app.js", "assets/logo.png", "assets/favicon.png", "manifest.webmanifest"];
 
 self.addEventListener("install", function (e) {
