@@ -593,7 +593,7 @@
       rows.forEach(function (r) { if (r && typeof r.qid === "string" && r.n > 0) m[r.qid] = [r.n, r.ok, Array.isArray(r.picks) ? r.picks : []]; });
       qstat = { at: Date.now(), m: m };
       Store.set(KEYS.qstat, qstat);
-      if (current === "home") renderToday();
+      if (current === "home") { renderToday(); renderPredict(); }
     }, function () { qstatBusy = false; });
   }
   function statOf(id) {
@@ -626,6 +626,76 @@
   /* Ôn hôm nay: one tap for a short mixed session (wrong, due, then new questions from every topic),
    * a daily goal, and how much of the bank has been seen. After 21h it becomes a shorter review before sleep. */
   var DAY_GOAL = 30;
+
+  /* Dự báo điểm thi: the chance of answering each question right, from how well it is known on this device
+   * (mastered, learning, wrong, unseen; unseen ones lean on how the class does on them), averaged to a 10-point score. */
+  function predict() {
+    var tot = BANK.length, sum = 0, gains = [], ms = masterySummary(BANK);
+    BANK.forEach(function (q) {
+      var m = mastery[q.id], st = statOf(q.id), pr;
+      if (!m || !m.n) pr = st ? Math.min(0.7, Math.max(0.25, st.rate * 0.8)) : 0.45;
+      else if (m.b >= MASTERED_BOX) pr = 0.95;
+      else if (m.b > 0) pr = 0.75;
+      else pr = 0.35;
+      sum += pr;
+      if (pr < 0.95) gains.push(0.95 - pr);
+    });
+    var score = tot ? sum / tot * 10 : 0, target = score < 8 ? 8 : score < 9 ? 9 : 10, need = 0, acc = score;
+    gains.sort(function (a, b) { return b - a; });
+    while (acc < target - 1e-9 && need < gains.length) { acc += gains[need] / tot * 10; need++; }
+    if (acc < target - 1e-9) need = 0;
+    return { score: score, target: target, need: need, ms: ms };
+  }
+  function examDate() { var d = prefs.examDates && prefs.examDates[prefs.module]; return /^\d{4}-\d\d-\d\d$/.test(d || "") ? d : ""; }
+  function daysLeft(d) { return Math.round((Date.parse(d + "T00:00:00Z") - Date.parse(vnDay() + "T00:00:00Z")) / DAY); }
+  // With an exam date the daily goal follows what is left to master: about 3 right answers spread over the days per question.
+  function dayGoal() {
+    var d = examDate(), left = d ? daysLeft(d) : -1;
+    if (left < 1) return DAY_GOAL;
+    var ms = masterySummary(BANK), rest = ms.total - ms.mastered;
+    return Math.max(DAY_GOAL, Math.min(200, Math.ceil(rest * 3 / left / 5) * 5));
+  }
+  function fmt1(x) { return (Math.round(x * 10) / 10).toFixed(1).replace(".", ","); }
+  function renderPredict() {
+    var el = $("#predictCard");
+    if (!el) return;
+    if (!BANK.length) { el.hidden = true; return; }
+    el.hidden = false;
+    var pr = predict(), ed = examDate(), left = ed ? daysLeft(ed) : null, few = pr.ms.seen < 10;
+    var lvl = pr.score >= 8 ? "is-good" : pr.score >= 6.5 ? "is-mid" : "is-low";
+    var when = !ed ? "Chạm để đặt ngày thi và nhận kế hoạch mỗi ngày"
+      : left > 1 ? "Còn <b>" + left + " ngày</b> · nên làm khoảng <b>" + dayGoal() + " câu</b> mỗi ngày"
+      : left === 1 ? "<b>Thi ngày mai</b> · ôn câu sai và câu đến hạn là đủ"
+      : left === 0 ? "<b>Hôm nay thi</b> · chúc bạn làm bài thật tốt!"
+      : "Ngày thi đã qua · chạm để đặt ngày mới";
+    var head = few ? "Làm ít nhất 10 câu để có dự báo"
+      : pr.need ? "Thuộc thêm <b>" + pr.need + " câu</b> để lên " + pr.target + " điểm"
+      : pr.score >= 9 ? "Rất vững, giữ phong độ đến ngày thi" : "Ôn đều để giữ mức này";
+    el.innerHTML = '<span class="pred-score ' + (few ? "is-none" : lvl) + '"><b>' + (few ? "–" : fmt1(pr.score)) + "</b><small>/10</small></span>" +
+      '<span class="pred-body"><span class="today-kicker">Dự báo điểm thi</span><strong>' + head + "</strong><small>" + when + "</small></span>" +
+      icon("chevron-right", "muted");
+  }
+  function openExamDate() {
+    var pr = predict(), ed = examDate();
+    openModal({
+      icon: "clock", tone: "blue", title: "Ngày thi Học phần " + moduleOf(prefs.module).num,
+      body: '<p>Đặt ngày thi để app chia số câu cần làm mỗi ngày, đủ để mỗi câu được ôn khoảng 3 lần trước hôm thi.</p>' +
+        '<input class="input" type="date" id="examDateIn" value="' + ed + '" min="' + vnDay() + '">' +
+        '<p class="pred-note">Dự báo hiện tại: <b>' + (pr.ms.seen < 10 ? "chưa đủ dữ liệu" : fmt1(pr.score) + "/10") + "</b>. Cách tính: câu đã thuộc tính khả năng đúng 95%, câu đang nhớ 75%, câu đang sai 35%, " +
+        "câu chưa gặp dựa theo tỉ lệ đúng của cả khóa (khoảng 45%). Đây chỉ là ước tính để biết cần ôn thêm bao nhiêu.</p>",
+      focus: "#examDateIn",
+      actions: [
+        { label: "Lưu ngày thi", cls: "btn-primary", icon: "check", onClick: function () {
+          var v = ($("#examDateIn") || {}).value || "";
+          if (!/^\d{4}-\d\d-\d\d$/.test(v)) { toast("Chưa chọn ngày thi."); return false; }
+          prefs.examDates = prefs.examDates || {}; prefs.examDates[prefs.module] = v; Store.set(KEYS.prefs, prefs);
+          renderHome(); toast("Đã lưu ngày thi " + v.split("-").reverse().join("/"));
+        } }
+      ].concat(ed ? [{ label: "Xoá ngày thi", cls: "btn-ghost", onClick: function () { delete prefs.examDates[prefs.module]; Store.set(KEYS.prefs, prefs); renderHome(); } }] : [])
+    });
+  }
+  $("#predictCard").addEventListener("click", openExamDate);
+
   function todayPlan() {
     var ms = masterySummary(BANK), night = new Date().getHours() >= 21 || new Date().getHours() < 3;
     var bed = night && ms.weak + ms.due > 0, size = Math.min(bed ? 10 : 20, BANK.length);
@@ -637,8 +707,8 @@
     if (!el) return;
     if (!BANK.length) { el.hidden = true; $("#hardCard").hidden = true; return; }
     el.hidden = false;
-    var pl = todayPlan(), ms = pl.ms, du = getDuty(), tn = du.td === vnDay() ? du.tn || 0 : 0;
-    var goalPct = Math.min(100, tn / DAY_GOAL * 100), met = tn >= DAY_GOAL;
+    var pl = todayPlan(), ms = pl.ms, du = getDuty(), tn = du.td === vnDay() ? du.tn || 0 : 0, goal = dayGoal();
+    var goalPct = Math.min(100, tn / goal * 100), met = tn >= goal;
     var mins = Math.max(2, Math.round(pl.size * 25 / 60));
     var chips = [];
     if (pl.weak) chips.push('<span class="is-red"><b>' + pl.weak + "</b>câu sai</span>");
@@ -649,7 +719,7 @@
       '<span class="today-head"><span class="today-kicker">' + (pl.bed ? "Ôn trước khi ngủ" : met ? "Đã đạt mục tiêu hôm nay" : "Ôn hôm nay") + "</span>" +
       "<strong>" + pl.size + " câu</strong>" +
       "<small>Khoảng " + mins + " phút · " + (pl.bed ? "ôn lại câu sai ngay trước khi ngủ giúp nhớ lâu hơn" : "trộn mọi chủ đề, ưu tiên câu hay sai") + "</small></span>" +
-      '<span class="today-goal-wrap" aria-label="Mục tiêu hôm nay: ' + tn + "/" + DAY_GOAL + ' câu"><span class="today-goal' + (met ? " is-met" : "") + '" style="--p:' + goalPct.toFixed(1) + '"><b>' + (met ? icon("check", "i-sm") : tn) + "</b><small>/" + DAY_GOAL + "</small></span>" +
+      '<span class="today-goal-wrap" aria-label="Mục tiêu hôm nay: ' + tn + "/" + goal + ' câu"><span class="today-goal' + (met ? " is-met" : "") + '" style="--p:' + goalPct.toFixed(1) + '"><b>' + (met ? icon("check", "i-sm") : tn) + "</b><small>/" + goal + "</small></span>" +
       '<span class="today-goal-lbl">' + (met ? "Đạt mục tiêu" : "câu hôm nay") + "</span></span></span>" +
       (chips.length ? '<span class="today-chips">' + chips.join("") + "</span>" : "") +
       '<span class="today-cov"><span class="today-bar"><i class="is-seen" style="width:' + (ms.seen / ms.total * 100).toFixed(1) + '%"></i><i style="width:' + (ms.mastered / ms.total * 100).toFixed(1) + '%"></i></span>' +
@@ -759,6 +829,7 @@
       $("#bankInfo").textContent = "Học phần " + md.num + " · " + oralDeck(prefs.module).length + " đề · " + oralTotal(prefs.module) + " câu vấn đáp";
     }
     renderToday();
+    renderPredict();
     renderResume();
   }
 

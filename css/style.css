@@ -1392,3 +1392,25 @@ details[open] > summary .g-chev, details[open] > summary .qhint-chev { transform
 .fb-crowd.is-mid .fb-crowd-bar i { background: var(--gold); }
 .fb-crowd.is-hard .fb-crowd-bar i { background: var(--red); }
 .fb-crowd.is-hard { background: color-mix(in srgb, var(--red) 8%, var(--surface-2)); }
+
+/* Dự báo điểm thi */
+.predict-card { display: flex; align-items: center; gap: 14px; width: 100%; margin: 12px 0 0; padding: 14px 16px; font: inherit; color: var(--text); text-align: left; cursor: pointer; transition: transform .15s var(--ease); }
+.predict-card:active { transform: scale(.985); }
+.predict-card > .i { flex: none; }
+.pred-score { flex: none; display: flex; align-items: baseline; justify-content: center; min-width: 60px; height: 56px; padding: 0 8px; border-radius: 14px; line-height: 1; background: var(--surface-2); }
+.pred-score b { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; align-self: center; }
+.pred-score small { font-size: 11px; font-weight: 700; color: var(--text-3); align-self: center; margin-left: 1px; padding-top: 8px; }
+.pred-score.is-good { background: color-mix(in srgb, var(--ok) 14%, var(--bg-elev)); } .pred-score.is-good b { color: var(--ok); }
+.pred-score.is-mid { background: var(--gold-50); } .pred-score.is-mid b { color: color-mix(in srgb, var(--gold) 80%, var(--text)); }
+.pred-score.is-low { background: var(--red-50); } .pred-score.is-low b { color: var(--red); }
+.pred-score.is-none b { color: var(--text-3); }
+.pred-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pred-body .today-kicker { color: var(--blue); }
+.pred-body strong { font-size: 15px; font-weight: 700; line-height: 1.35; text-wrap: pretty; }
+.pred-body strong b { font-weight: 800; }
+.pred-body small { font-size: 12.5px; color: var(--text-3); line-height: 1.4; text-wrap: pretty; }
+.pred-body small b { color: var(--text-2); font-weight: 700; }
+.pred-note { font-size: 13px; color: var(--text-3); line-height: 1.5; margin-top: 12px; }
+.screen.is-oral .predict-card { display: none; }
+#examDateIn { padding-left: 14px; font-variant-numeric: tabular-nums; }
+@media (max-width: 359px) { .predict-card { gap: 10px; padding: 12px 12px 12px 14px; } .pred-body strong { font-size: 14.5px; } }
