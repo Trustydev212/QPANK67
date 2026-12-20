@@ -131,6 +131,11 @@
       </header>
 
       <main class="scroll">
+        <button class="card hp-switch" id="hpSwitch" type="button" aria-label="Đổi học phần">
+          <span class="hp-num" id="hpNum">I</span>
+          <span class="hp-body"><span class="hp-kicker" id="hpKicker">Học phần I</span><span class="hp-name" id="hpName"></span></span>
+          <span class="hp-change">Đổi<svg class="i i-sm"><use href="#i-chevron-right"/></svg></span>
+        </button>
         <div class="stats card">
           <div class="stat"><span class="stat-val" id="statBest">0</span><span class="stat-lbl">Điểm cao nhất</span></div>
           <div class="stat"><span class="stat-val" id="statAcc">0%</span><span class="stat-lbl">Tỉ lệ đúng</span></div>
@@ -207,7 +212,7 @@
         <span class="icon-btn-spacer"></span>
       </header>
       <main class="scroll setup-body">
-        <h2 class="section-title">Chọn chủ đề</h2>
+        <h2 class="section-title" id="setupModule">Chọn chủ đề</h2>
         <div class="topics" id="topicList" role="radiogroup" aria-label="Chủ đề"></div>
         <div class="setup-hint card" id="setupHint" hidden><span class="setup-mascot" id="setupMascot"></span><p id="setupHintText"></p></div>
         <label class="switch-row card" id="shuffleRow">

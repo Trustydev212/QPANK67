@@ -23,6 +23,13 @@
   var LB_MAX = 50;
   var KEYS = { player: "qpan.player", settings: "qpan.settings", lb: "qpan.lb.", stats: "qpan.stats", prefs: "qpan.prefs", mastery: "qpan.mastery" };
   var LETTERS = "ABCDEF";
+  // Học phần (TT 05/2020/TT-BGDĐT). A module is available as soon as its question file is loaded.
+  var MODULES = [
+    { id: "hp1", num: "I", name: "Đường lối quốc phòng và an ninh của Đảng Cộng sản Việt Nam", kind: "Lý luận" },
+    { id: "hp2", num: "II", name: "Công tác quốc phòng và an ninh", kind: "Lý luận" },
+    { id: "hp3", num: "III", name: "Quân sự chung", kind: "Thao trường" },
+    { id: "hp4", num: "IV", name: "Kỹ thuật chiến đấu bộ binh và chiến thuật", kind: "Thao trường" }
+  ];
 
   /* ------------------------------------------------------------------
    * Helpers
@@ -89,9 +96,9 @@
    * ------------------------------------------------------------------ */
   var DATA = window.QPAN_DATA || { topics: [], bank: [] };
   var TOPIC_MAP = {};
-  DATA.topics.forEach(function (t) { TOPIC_MAP[t.id] = t; });
+  DATA.topics.forEach(function (t) { if (!t.module) t.module = "hp1"; TOPIC_MAP[t.id] = t; });
 
-  var BANK = (function () {
+  var ALL_BANK = (function () {
     var seen = {};
     var out = [];
     DATA.bank.forEach(function (q) {
@@ -120,7 +127,20 @@
    * ------------------------------------------------------------------ */
   var player = Store.get(KEYS.player, null);
   var settings = Object.assign({ sound: true, vibrate: true, theme: "auto" }, Store.get(KEYS.settings, {}));
-  var prefs = Object.assign({ topic: "all", count: 20, shuffle: true, learnCount: 15 }, Store.get(KEYS.prefs, {}));
+  var prefs = Object.assign({ topic: "all", count: 20, shuffle: true, learnCount: 15, module: "hp1" }, Store.get(KEYS.prefs, {}));
+  // The current học phần: every mode, topic list and the wrong book work inside it.
+  var BANK = [], TOPICS = [];
+  function moduleOf(id) { for (var i = 0; i < MODULES.length; i++) if (MODULES[i].id === id) return MODULES[i]; return MODULES[0]; }
+  function moduleCount(id) { return ALL_BANK.filter(function (q) { return TOPIC_MAP[q.topic].module === id; }).length; }
+  function setModule(id) {
+    if (!moduleCount(id)) id = "hp1";
+    prefs.module = id;
+    TOPICS = DATA.topics.filter(function (t) { return t.module === id; });
+    BANK = ALL_BANK.filter(function (q) { return TOPIC_MAP[q.topic].module === id; });
+    if (prefs.topic !== "all" && (!TOPIC_MAP[prefs.topic] || TOPIC_MAP[prefs.topic].module !== id)) prefs.topic = "all";
+    Store.set(KEYS.prefs, prefs);
+  }
+  setModule(prefs.module);
   var game = null;
   var lastResult = null;
   var current = null; // current screen
@@ -361,6 +381,29 @@
   });
   $("#settingsBtn").addEventListener("click", openSettings);
 
+  function openModules() {
+    var rows = MODULES.map(function (m) {
+      var n = moduleCount(m.id), on = m.id === prefs.module;
+      var topics = DATA.topics.filter(function (t) { return t.module === m.id; }).length;
+      return '<button type="button" class="hp-row' + (on ? " is-active" : "") + (n ? "" : " is-locked") + '" data-hp="' + m.id + '">' +
+        '<span class="hp-num">' + m.num + "</span>" +
+        '<span class="hp-body"><span class="hp-kicker">Học phần ' + m.num + " · " + m.kind + "</span>" +
+        '<span class="hp-name">' + esc(m.name) + "</span>" +
+        '<span class="hp-meta">' + (n ? n + " câu · " + topics + " chủ đề" : "Đang cập nhật câu hỏi") + "</span></span>" +
+        (on ? icon("check", "hp-check") : n ? "" : '<span class="tag">Sắp có</span>') + "</button>";
+    }).join("");
+    openModal({ icon: "book", tone: "green", title: "Chọn học phần", body: '<div class="hp-list">' + rows + "</div>", actions: [{ label: "Đóng", cls: "btn-ghost" }] });
+    $$("#modal .hp-row").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var id = b.getAttribute("data-hp");
+        if (!moduleCount(id)) { toast("Học phần " + moduleOf(id).num + " đang được cập nhật, sẽ có sớm."); return; }
+        if (id !== prefs.module) { setModule(id); renderHome(); toast("Đã chuyển sang Học phần " + moduleOf(id).num); }
+        closeModal(true);
+      });
+    });
+  }
+  $("#hpSwitch").addEventListener("click", openModules);
+
   function confirmReset() {
     openModal({
       icon: "alert", tone: "red", title: "Xoá toàn bộ dữ liệu?",
@@ -481,7 +524,11 @@
     var ms = masterySummary(BANK);
     $("#learnFill").style.width = (ms.total ? ms.mastered / ms.total * 100 : 0) + "%";
     $("#learnTxt").textContent = "Đã thuộc " + ms.mastered + "/" + ms.total + (ms.weak + ms.due ? " · " + (ms.weak + ms.due) + " câu cần ôn" : "");
-    $("#bankInfo").textContent = BANK.length + " câu hỏi · " + DATA.topics.length + " chuyên đề" + (DATA.source ? " · " + DATA.source : "");
+    $("#bankInfo").textContent = "Học phần " + moduleOf(prefs.module).num + " · " + BANK.length + " câu hỏi · " + TOPICS.length + " chủ đề · TT 05/2020/TT-BGDĐT";
+    var md = moduleOf(prefs.module);
+    $("#hpNum").textContent = md.num;
+    $("#hpKicker").textContent = "Học phần " + md.num + " · " + md.kind;
+    $("#hpName").textContent = md.name;
   }
 
   $$("[data-mode]").forEach(function (b) {
@@ -512,7 +559,8 @@
     $("#setupHint").hidden = !learn;
     $("#setupMascot").innerHTML = learn ? mascot(trapMode ? "scan" : "study") : "";
     $("#setupHintText").textContent = trapMode ? "Mỗi câu chỉ còn 2 phương án: đáp án đúng và phương án bẫy giống nó nhất, thường chỉ khác vài chữ. Chọn xong sẽ thấy ngay chữ khác nhau. Câu dạng “Cả A và B” vẫn giữ đủ phương án." : "Trước khi chọn, cho biết bạn chắc chắn hay chỉ đoán. Đoán trúng chưa tính là thuộc, chắc chắn mà sai sẽ được đánh dấu bẫy và hỏi lại sớm. Câu đúng được hẹn ôn sau 10 phút, 1, 3, 7 rồi 21 ngày.";
-    var items = [{ id: "all", short: "Trộn tất cả chuyên đề", name: "Ngẫu nhiên mọi chuyên đề", icon: "grid", tone: "gold" }].concat(DATA.topics);
+    $("#setupModule").textContent = "Học phần " + moduleOf(prefs.module).num + " · Chọn chủ đề";
+    var items = [{ id: "all", short: "Trộn tất cả chủ đề", name: "Ngẫu nhiên mọi chủ đề", icon: "grid", tone: "gold" }].concat(TOPICS);
     $("#topicList").innerHTML = items.map(function (t) {
       var n = poolOf(t.id).length;
       if (!n) return "";
@@ -597,6 +645,7 @@
       lives: cfg.lives, locked: false, deadline: 0, limit: cfg.timer, startedAt: Date.now(),
       boost: false, shield: false, opts: opts, finished: false, conf: "sure",
       masteredBefore: mode === "learn" ? masterySummary(topicPool(opts.topic || "all")).mastered : 0,
+      ranked: !!cfg.ranked && prefs.module === "hp1",
       pu: {}
     };
     POWERUPS.forEach(function (p) { game.pu[p.id] = cfg.powerups ? p.uses : 0; });
@@ -1094,7 +1143,7 @@
     stopTimer();
     openModal({
       icon: "alert", tone: "red", title: "Dừng bài làm?",
-      body: "<p>Tiến độ lượt này sẽ không được lưu" + (game.cfg.ranked ? " và không lên bảng xếp hạng" : "") + ".</p>",
+      body: "<p>Tiến độ lượt này sẽ không được lưu" + (game.ranked ? " và không lên bảng xếp hạng" : "") + ".</p>",
       actions: [
         { label: "Tiếp tục làm bài", cls: "btn-primary", onClick: resume },
         { label: "Thoát", cls: "btn-ghost", onClick: function () { game = null; show("home"); } }
@@ -1140,7 +1189,7 @@
 
     var rank = 0;
     var isBest = false;
-    if (game.cfg.ranked && player) {
+    if (game.ranked && player) {
       var entry = {
         pid: player.id, name: player.name, score: game.score, correct: correct, total: total,
         streak: game.bestStreak, ts: Date.now(), dur: Math.round((Date.now() - game.startedAt) / 1000)
@@ -1177,7 +1226,7 @@
     } else if (rank) {
       rk.hidden = false;
       rk.innerHTML = icon("trophy", "i-sm") + (isBest ? "Kỷ lục mới · " : "") + "Hạng " + rank + " trên bảng " + game.cfg.label;
-    } else if (game.cfg.ranked) {
+    } else if (game.ranked) {
       rk.hidden = false;
       rk.innerHTML = icon("info", "i-sm") + "Chưa vào top " + LB_MAX;
     } else rk.hidden = true;
@@ -1199,8 +1248,8 @@
     lastResult.wbAll = wbAll;
     $("#againBtn span").textContent = wbAll ? "Mở Sổ câu sai" : "Chơi lại";
 
-    $("#resultLbBtn").hidden = !game.cfg.ranked;
-    $("#reviewBtn").parentElement.style.gridTemplateColumns = game.cfg.ranked ? "" : "1fr";
+    $("#resultLbBtn").hidden = !game.ranked;
+    $("#reviewBtn").parentElement.style.gridTemplateColumns = game.ranked ? "" : "1fr";
     var wrongCount = game.qs.filter(function (q) { return q.picked !== null && !q.correct; }).length;
     reviewFilter = wrongCount ? "wrong" : "all";
 

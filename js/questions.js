@@ -1,5 +1,7 @@
 /*
- * Ngân hàng câu hỏi — Đề, đáp án thi kết thúc Học phần 1 (Thông tư 05/2020/TT-BGDĐT).
+ * Ngân hàng câu hỏi Học phần I — Đề, đáp án thi kết thúc học phần (Thông tư 05/2020/TT-BGDĐT).
+ * Học phần khác: tạo file js/questions-hp2.js (…hp3, hp4) theo cùng mẫu, đặt t.module = "hp2",
+ * id chủ đề không trùng với học phần khác, rồi thêm <script> vào index.html sau file này.
  * Nhập lại từ đề gốc, giữ nguyên đáp án đúng của đề.
  *
  * Cách thêm câu hỏi: gọi Q(chủ_đề, "câu hỏi", ["A", "B", "C", "D"], "chữ cái đáp án đúng", "ghi chú (tuỳ chọn)")
@@ -1152,5 +1154,8 @@
     "Các đoàn thể, các tổ chức chính trị xã hội.", "Quần chúng nhân dân.", "Đảng Cộng sản Việt Nam.", "Hệ thống chính trị."
   ], "C");
 
-  window.QPAN_DATA = { topics: TOPICS, bank: BANK, source: "Học phần 1 · TT 05/2020/TT-BGDĐT" };
+  // Each học phần file adds its topics (tagged with the module id) and questions to the shared bank.
+  var D = window.QPAN_DATA || (window.QPAN_DATA = { topics: [], bank: [] });
+  TOPICS.forEach(function (t) { t.module = "hp1"; D.topics.push(t); });
+  BANK.forEach(function (x) { D.bank.push(x); });
 })();
