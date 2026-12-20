@@ -21,7 +21,7 @@
     { id: "skip", label: "Bỏ qua", icon: "skip", color: "var(--red)", uses: 1 }
   ];
   var LB_MAX = 50;
-  var KEYS = { player: "qpan.player", settings: "qpan.settings", lb: "qpan.lb.", stats: "qpan.stats", prefs: "qpan.prefs", mastery: "qpan.mastery", run: "qpan.run", live: "qpan.live", examSeen: "qpan.examSeen", duty: "qpan.duty", oral: "qpan.oral" };
+  var KEYS = { player: "qpan.player", settings: "qpan.settings", lb: "qpan.lb.", stats: "qpan.stats", prefs: "qpan.prefs", mastery: "qpan.mastery", run: "qpan.run", live: "qpan.live", examSeen: "qpan.examSeen", duty: "qpan.duty", oral: "qpan.oral", greet: "qpan.greet" };
   var LETTERS = "ABCDEF";
   // Học phần (TT 05/2020/TT-BGDĐT). A module is available as soon as its question file is loaded.
   var MODULES = [
@@ -238,6 +238,7 @@
       });
       acts.appendChild(b);
     });
+    $(".modal-sheet", m).classList.toggle("is-greet", !!opts.greet);
     modalOnClose = opts.onDismiss || null;
     m.dataset.dismissible = opts.dismissible === false ? "0" : "1";
     m.hidden = false;
@@ -267,7 +268,7 @@
     var scr = $('[data-screen="' + name + '"]');
     var sc = scr && scr.querySelector(".scroll");
     if (sc) sc.scrollTop = 0;
-    if (name === "home") { renderHome(); if (typeof flushDuty === "function") flushDuty(); }
+    if (name === "home") { renderHome(); if (typeof flushDuty === "function") flushDuty(); maybeGreet(); }
   }
   $$("[data-nav]").forEach(function (b) {
     b.addEventListener("click", function () { show(b.getAttribute("data-nav")); });
@@ -416,7 +417,7 @@
       body: "<p>Tên, thống kê và bảng xếp hạng trên máy này sẽ bị xoá. Không thể hoàn tác.</p>",
       actions: [
         { label: "Xoá dữ liệu", cls: "btn-danger", onClick: function () {
-          [KEYS.player, KEYS.stats, KEYS.prefs, KEYS.mastery, KEYS.examSeen, KEYS.duty, KEYS.oral, KEYS.lb + "exam", KEYS.lb + "survival", "qpan.pending"].forEach(Store.del);
+          [KEYS.player, KEYS.stats, KEYS.prefs, KEYS.mastery, KEYS.examSeen, KEYS.duty, KEYS.oral, KEYS.greet, KEYS.lb + "exam", KEYS.lb + "survival", "qpan.pending"].forEach(Store.del);
           mastery = {};
           player = null;
           $("#nameInput").value = "";
@@ -2153,6 +2154,36 @@
     var list = wrongList().slice(0, 20);
     if (list.length) startGame("trap", list, { count: list.length, shuffleOptions: true, topic: "all", keepOrder: true, fromWrong: true });
   });
+
+
+  /* ------------------------------------------------------------------
+   * Lời chúc của Tiểu đội 6: shown once per device, reopened from the home footer.
+   * ------------------------------------------------------------------ */
+  var GREET_V = 1;
+  function openGreeting() {
+    var name = player && player.name ? esc(player.name) : "bạn";
+    openModal({
+      greet: true,
+      body: '<div class="greet">' +
+        '<div class="greet-hero">' + mascot("hello", "greet-mascot") +
+        '<span class="greet-spark s1">' + icon("star") + '</span><span class="greet-spark s2">' + icon("star") + '</span><span class="greet-spark s3">' + icon("star") + "</span></div>" +
+        '<span class="greet-kicker">Tiểu đội 6 · Tiểu đoàn 4</span>' +
+        '<h3 class="greet-title">Chúc các đồng chí hoàn thành tốt học phần!</h3>' +
+        '<p class="greet-msg">Chào <strong>' + name + "</strong>! Mỗi ngày ôn một chút, đến hôm thi bước vào thật vững vàng. Cả tiểu đội chúc bạn đạt kết quả thật cao.</p>" +
+        '<div class="greet-sign">' + icon("shield-check", "i-sm") + "<span><b>Khóa 67 · K22</b><br>Trường Đại học FPT · Campus&nbsp;Cần&nbsp;Thơ</span></div>" +
+        "</div>",
+      actions: [{ label: "Vào ôn thôi", cls: "btn-primary", icon: "arrow-right" }]
+    });
+  }
+  function maybeGreet() {
+    if (!player || Store.get(KEYS.greet, 0) >= GREET_V) return;
+    setTimeout(function () {
+      if (current !== "home" || modalOpen || !player || Store.get(KEYS.greet, 0) >= GREET_V) return;
+      Store.set(KEYS.greet, GREET_V);
+      openGreeting();
+    }, 600);
+  }
+  $("#greetLink").addEventListener("click", openGreeting);
 
   /* ------------------------------------------------------------------
    * Boot

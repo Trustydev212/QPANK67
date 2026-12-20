@@ -1258,3 +1258,33 @@ details[open] > summary .g-chev, details[open] > summary .qhint-chev { transform
 #oralAsk { grid-template-columns: 1fr; }
 .oral-intro-btns { grid-template-columns: 1fr; }
 @media (min-width: 400px) { .oral-intro-btns { grid-template-columns: 1fr 1fr; } }
+
+/* ---------- Lời chúc Tiểu đội 6 ---------- */
+.modal-sheet.is-greet .modal-icon, .modal-sheet.is-greet .modal-title { display: none; }
+.modal-sheet.is-greet { overflow: hidden; }
+.greet { text-align: center; }
+.greet-hero { position: relative; width: 132px; height: 132px; margin: 2px auto 12px; border-radius: 50%;
+  background: radial-gradient(circle at 50% 40%, var(--gold-50), transparent 70%), linear-gradient(160deg, var(--brand-50), var(--gold-50));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--gold) 35%, transparent); animation: greet-pop .5s var(--ease) both; }
+.greet-mascot { width: 118px; height: 118px; position: absolute; left: 7px; bottom: 2px; }
+.greet-spark { position: absolute; color: var(--gold); animation: greet-twinkle 2.4s ease-in-out infinite; }
+.greet-spark .i { width: 16px; height: 16px; fill: currentColor; }
+.greet-spark.s1 { top: 6px; right: 4px; }
+.greet-spark.s2 { top: 40px; left: -6px; animation-delay: .8s; }
+.greet-spark.s2 .i { width: 12px; height: 12px; }
+.greet-spark.s3 { bottom: 14px; right: -8px; animation-delay: 1.6s; }
+.greet-spark.s3 .i { width: 11px; height: 11px; }
+.greet-kicker { display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--brand); background: var(--brand-50); padding: 5px 12px; border-radius: 99px; }
+.greet-title { margin: 10px 0 8px; font-size: 21px; line-height: 1.3; color: var(--text); text-wrap: balance; }
+.greet-msg { margin: 0 auto; max-width: 34ch; font-size: 15px; line-height: 1.55; color: var(--text-2); }
+.greet-msg strong { color: var(--text); }
+.greet-sign { display: flex; align-items: center; gap: 10px; justify-content: center; margin: 16px auto 0; padding: 10px 14px; border-radius: 14px; background: var(--surface-2); text-align: left; font-size: 13px; line-height: 1.4; color: var(--text-2); max-width: 320px; }
+.greet-sign .i { flex: none; color: var(--brand); }
+.greet-sign b { color: var(--text); }
+.greet-link { display: block; margin: 8px auto 0; max-width: 300px; line-height: 1.5; text-wrap: balance; padding: 8px 12px; border: 0; background: none; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--text-3); text-align: center; cursor: pointer; border-radius: 10px; }
+.greet-link .i { display: inline-block; vertical-align: -2px; margin-right: 5px; color: var(--gold); fill: currentColor; }
+.greet-link:active { background: var(--surface-2); }
+@keyframes greet-pop { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes greet-twinkle { 0%, 100% { transform: scale(.7) rotate(0); opacity: .5; } 50% { transform: scale(1.1) rotate(20deg); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .greet-hero, .greet-spark { animation: none; } }
+:root[data-fx="off"] .greet-hero, :root[data-fx="off"] .greet-spark { animation: none; }
