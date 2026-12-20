@@ -605,7 +605,7 @@
     $("#bankInfo").textContent = "Học phần " + moduleOf(prefs.module).num + " · " + BANK.length + " câu hỏi · " + TOPICS.length + " chủ đề · TT 05/2020/TT-BGDĐT";
     var md = moduleOf(prefs.module);
     $("#hpNum").textContent = md.num;
-    $("#hpKicker").textContent = "Học phần " + md.num + " · " + md.kind;
+    $("#hpKicker").textContent = "Học phần " + md.num + (window.innerWidth >= 400 ? " · " + md.kind : "");
     $("#hpName").textContent = md.name;
     var oral = !BANK.length && oralTotal(prefs.module) > 0;
     $('[data-screen="home"]').classList.toggle("is-oral", oral);
