@@ -878,3 +878,16 @@ body { word-break: normal; overflow-wrap: break-word; hyphens: manual; }
 .hud-combo.t3 .fx-flame { width: 24px; height: 30px; filter: drop-shadow(0 0 6px rgba(186, 230, 253, .9)); }
 .hud-combo .fx-flame { margin: -4px 0 -3px; }
 .fx-flame.fx-big { width: 64px; height: 80px; }
+
+/* Streak pop: number and both text lines share one vertical centre line. */
+.fx-pop { align-items: center; }
+.fx-pop-txt { display: flex; align-items: center; gap: 12px; }
+.fx-pop-txt b { grid-row: auto; display: block; font-size: 46px; line-height: 1; padding: 2px 0 4px; font-variant-numeric: tabular-nums; }
+.fx-pop-lines { display: flex; flex-direction: column; justify-content: center; gap: 2px; line-height: 1.15; }
+.fx-pop-lines span { font-size: 12px; font-weight: 700; opacity: .8; text-transform: uppercase; letter-spacing: .06em; }
+.fx-pop-lines em { font-style: normal; font-size: 20px; font-weight: 800; color: #ffd36e; }
+.fx-pop.t3 .fx-pop-lines em { color: #bae6fd; }
+/* HUD chips: icon, number and label on one centre line */
+.hud-item { align-items: center; line-height: 1; }
+.hud-combo #comboVal { font-variant-numeric: tabular-nums; }
+.fx-pop-txt .fx-pop-lines { text-transform: none; opacity: 1; letter-spacing: normal; font-size: inherit; }

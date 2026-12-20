@@ -984,7 +984,7 @@
       embers += '<i class="ember" style="--x:' + Math.round(Math.random() * 160 - 80) + "px;--d:" + (Math.random() * 0.5).toFixed(2) + "s;--s:" + (3 + Math.round(Math.random() * 4)) + 'px"></i>';
     }
     el.innerHTML = '<span class="fx-pop-glow"></span><span class="fx-flame fx-big">' + flameImg(tier) + "</span>" +
-      '<span class="fx-pop-txt"><b>' + n + "</b><span>câu đúng liên tiếp</span><em>" + (STREAK_WORDS[n] || "Rực lửa!") + "</em></span>" + embers;
+      '<span class="fx-pop-txt"><b>' + n + '</b><span class="fx-pop-lines"><span>câu đúng liên tiếp</span><em>' + (STREAK_WORDS[n] || "Rực lửa!") + "</em></span></span>" + embers;
     s.appendChild(el);
     beep("power");
     buzz([20, 30, 20]);
