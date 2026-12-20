@@ -156,6 +156,16 @@
           <div class="stat"><span class="stat-val" id="statAcc">0%</span><span class="stat-lbl">Tỉ lệ đúng</span></div>
           <div class="stat"><span class="stat-val" id="statDone">0</span><span class="stat-lbl">Câu đã làm</span></div>
         </div>
+        <button class="card duty-card" id="dutyCard" type="button" aria-label="Bảng Chiến sĩ chăm chỉ">
+          <span class="duty-badge" id="dutyBadge"></span>
+          <span class="duty-body">
+            <span class="duty-kicker">Chiến sĩ chăm chỉ</span>
+            <strong class="duty-rank" id="dutyRank">Binh nhì</strong>
+            <span class="duty-bar"><i id="dutyFill"></i></span>
+            <span class="duty-meta" id="dutyMeta"></span>
+          </span>
+          <svg class="i i-sm muted"><use href="#i-chevron-right"/></svg>
+        </button>
 
         <h2 class="section-title">Chọn chế độ</h2>
         <div class="modes">
@@ -200,7 +210,7 @@
             <span class="mode-icon tone-blue"><svg class="i"><use href="#i-target"/></svg></span>
             <span class="mode-body">
               <span class="mode-name">Thi thử <span class="tag">Xếp hạng</span></span>
-              <span class="mode-desc" id="examDesc">Bộ câu ngẫu nhiên, 30 giây mỗi câu. Trả lời nhanh được thưởng điểm.</span>
+              <span class="mode-desc" id="examDesc">25 câu như đề thật, 30 giây mỗi câu. Trả lời nhanh được thưởng điểm.</span>
             </span>
             <svg class="i muted"><use href="#i-chevron-right"/></svg>
           </button>
@@ -341,6 +351,7 @@
           <p class="result-score"><span id="resultScore">0</span><small>điểm</small></p>
           <p class="result-rank" id="resultRank" hidden></p>
           <p class="result-rank result-wb" id="resultWb" hidden></p>
+          <p class="result-rank result-duty" id="resultDuty" hidden></p>
         </div>
         <div class="stats card">
           <div class="stat"><span class="stat-val" id="rCorrect">0/0</span><span class="stat-lbl" id="rCorrectLbl">Câu đúng</span></div>
@@ -383,6 +394,11 @@
       <div class="seg seg-tabs" id="lbTabs" role="tablist">
         <button type="button" role="tab" data-lb="exam" class="is-active">Thi thử</button>
         <button type="button" role="tab" data-lb="survival">Sinh tồn</button>
+        <button type="button" role="tab" data-lb="duty">Chăm chỉ</button>
+      </div>
+      <div class="lb-scope" id="lbPeriod" hidden>
+        <button type="button" data-period="week" class="is-active"><svg class="i i-xs"><use href="#i-clock"/></svg>Tuần này</button>
+        <button type="button" data-period="all"><svg class="i i-xs"><use href="#i-trophy"/></svg>Mọi lúc</button>
       </div>
       <div class="lb-scope" id="lbScope" hidden>
         <button type="button" data-scope="online" class="is-active"><svg class="i i-xs"><use href="#i-users"/></svg>Mọi người</button>

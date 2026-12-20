@@ -1122,3 +1122,33 @@ details[open] > summary .g-chev, details[open] > summary .qhint-chev { transform
 .fb-others li { display: grid; grid-template-columns: 24px 1fr; gap: 8px; font-size: 14px; line-height: 1.5; color: var(--text-2); }
 .fb-others li b { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; background: var(--bg-soft, color-mix(in srgb, var(--text) 8%, transparent)); color: var(--text); font-size: 12.5px; }
 .rv-whynot strong { color: var(--bad); }
+
+/* Chiến sĩ chăm chỉ: rank card, insignia, board */
+.insignia { width: 32px; height: 40px; flex: none; display: block; }
+.insignia .ins-bg { fill: var(--ins-bg); }
+.insignia .ins-ln { fill: none; stroke: var(--ins-fg); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.insignia .ins-st { stroke-width: 1.6; opacity: .75; }
+.insignia .ins-star { fill: var(--ins-fg); }
+.ins-t0 { --ins-bg: #3f6b4a; --ins-fg: #f3e6a6; }
+.ins-t1 { --ins-bg: #2f5d8a; --ins-fg: #f6e7a8; }
+.ins-t2 { --ins-bg: #a3731b; --ins-fg: #fff4c7; }
+.ins-t3 { --ins-bg: #a3352b; --ins-fg: #ffe28a; }
+.insignia.ins-sm { width: 18px; height: 22px; }
+.insignia.ins-row { width: 22px; height: 28px; }
+.duty-card { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 12px; padding: 12px 14px; text-align: left; color: var(--text); font: inherit; cursor: pointer; }
+.duty-card:active { background: var(--surface-2); }
+.duty-badge { flex: none; display: grid; }
+.duty-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.duty-kicker { font-size: 11.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--text-3); }
+.duty-rank { font-size: 16px; line-height: 1.25; }
+.duty-bar { display: block; height: 6px; border-radius: 99px; background: var(--surface-2); overflow: hidden; margin: 2px 0; }
+.duty-bar i { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, var(--brand), var(--gold)); transition: width .5s ease; }
+.duty-meta { font-size: 12.5px; color: var(--text-3); line-height: 1.4; }
+.duty-me { display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin-bottom: 12px; }
+.duty-me .insignia { width: 38px; height: 48px; }
+.duty-me > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.duty-me strong { font-size: 17px; }
+.duty-me span:last-child { font-size: 13px; color: var(--text-3); }
+.lb-row .insignia { margin-right: -2px; }
+.result-duty { border-radius: 16px; background: color-mix(in srgb, var(--gold) 16%, transparent); color: color-mix(in srgb, var(--gold) 70%, var(--text)); text-wrap: balance; text-align: left; }
+.result-duty strong { color: var(--text); }

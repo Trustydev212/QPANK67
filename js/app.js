@@ -8,7 +8,7 @@
   var MODES = {
     learn: { label: "Học thông minh", timer: 0, lives: 0, powerups: false, ranked: false, explain: true },
     practice: { label: "Luyện tập", timer: 0, lives: 0, powerups: false, ranked: false, explain: true },
-    exam: { label: "Thi thử", count: 30, timer: 30, lives: 0, powerups: false, ranked: true, explain: true },
+    exam: { label: "Thi thử", count: 25, timer: 30, lives: 0, powerups: false, ranked: true, explain: true },
     survival: { label: "Sinh tồn", count: Infinity, timer: 20, lives: 3, powerups: true, ranked: true, explain: true },
     trap: { label: "Soi bẫy", timer: 0, lives: 0, powerups: false, ranked: false, explain: true }
   };
@@ -21,7 +21,7 @@
     { id: "skip", label: "Bỏ qua", icon: "skip", color: "var(--red)", uses: 1 }
   ];
   var LB_MAX = 50;
-  var KEYS = { player: "qpan.player", settings: "qpan.settings", lb: "qpan.lb.", stats: "qpan.stats", prefs: "qpan.prefs", mastery: "qpan.mastery", run: "qpan.run", live: "qpan.live", examSeen: "qpan.examSeen" };
+  var KEYS = { player: "qpan.player", settings: "qpan.settings", lb: "qpan.lb.", stats: "qpan.stats", prefs: "qpan.prefs", mastery: "qpan.mastery", run: "qpan.run", live: "qpan.live", examSeen: "qpan.examSeen", duty: "qpan.duty" };
   var LETTERS = "ABCDEF";
   // Học phần (TT 05/2020/TT-BGDĐT). A module is available as soon as its question file is loaded.
   var MODULES = [
@@ -262,7 +262,7 @@
     var scr = $('[data-screen="' + name + '"]');
     var sc = scr && scr.querySelector(".scroll");
     if (sc) sc.scrollTop = 0;
-    if (name === "home") renderHome();
+    if (name === "home") { renderHome(); if (typeof flushDuty === "function") flushDuty(); }
   }
   $$("[data-nav]").forEach(function (b) {
     b.addEventListener("click", function () { show(b.getAttribute("data-nav")); });
@@ -411,7 +411,7 @@
       body: "<p>Tên, thống kê và bảng xếp hạng trên máy này sẽ bị xoá. Không thể hoàn tác.</p>",
       actions: [
         { label: "Xoá dữ liệu", cls: "btn-danger", onClick: function () {
-          [KEYS.player, KEYS.stats, KEYS.prefs, KEYS.mastery, KEYS.examSeen, KEYS.lb + "exam", KEYS.lb + "survival", "qpan.pending"].forEach(Store.del);
+          [KEYS.player, KEYS.stats, KEYS.prefs, KEYS.mastery, KEYS.examSeen, KEYS.duty, KEYS.lb + "exam", KEYS.lb + "survival", "qpan.pending"].forEach(Store.del);
           mastery = {};
           player = null;
           $("#nameInput").value = "";
@@ -421,6 +421,56 @@
         { label: "Huỷ", cls: "btn-text" }
       ]
     });
+  }
+
+  /* ------------------------------------------------------------------
+   * Chiến sĩ chăm chỉ: study points from every answer in every mode, with military ranks.
+   * 1 point per answer, +2 when right, +5 when a question becomes "đã thuộc".
+   * Days and weeks follow Vietnam time (UTC+7), weeks start on Monday, like the server.
+   * ------------------------------------------------------------------ */
+  var RANKS = [[0, "Binh nhì"], [150, "Binh nhất"], [400, "Hạ sĩ"], [800, "Trung sĩ"], [1300, "Thượng sĩ"], [2000, "Thiếu úy"],
+    [3000, "Trung úy"], [4200, "Thượng úy"], [5600, "Đại úy"], [7500, "Thiếu tá"], [10000, "Trung tá"], [13000, "Thượng tá"], [17000, "Đại tá"]];
+  function rankOf(xp) {
+    var i = 0;
+    while (i + 1 < RANKS.length && xp >= RANKS[i + 1][0]) i++;
+    return { i: i, name: RANKS[i][1], min: RANKS[i][0], next: RANKS[i + 1] || null };
+  }
+  function vnDate(t) { return new Date((t || Date.now()) + 7 * 3600 * 1000); }
+  function vnDay(t) { return vnDate(t).toISOString().slice(0, 10); }
+  function vnWeek(t) { var d = vnDate(t); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.toISOString().slice(0, 10); }
+  function liveDays(days, last) { return last === vnDay() || last === vnDay(Date.now() - 864e5) ? days || 0 : 0; }
+  function getDuty() {
+    var d = Object.assign({ xp: 0, wxp: 0, wk: "", days: 0, last: "", pend: null }, Store.get(KEYS.duty, {}) || {});
+    if (d.wk !== vnWeek()) { d.wxp = 0; d.wk = vnWeek(); }
+    return d;
+  }
+  function earnDuty(pts, secs) {
+    var d = getDuty(), before = rankOf(d.xp).i, today = vnDay();
+    d.xp += pts; d.wxp += pts;
+    if (d.last !== today) { d.days = d.last === vnDay(Date.now() - 864e5) ? d.days + 1 : 1; d.last = today; }
+    d.pend = d.pend || { xp: 0, n: 0, dur: 0 };
+    d.pend.xp += pts; d.pend.n += 1; d.pend.dur += secs;
+    Store.set(KEYS.duty, d);
+    var after = rankOf(d.xp);
+    return after.i > before ? after : null;
+  }
+  // Shoulder-board badge: binh = chevrons, sĩ = bars, úy = stars on one stripe, tá = stars on two stripes.
+  function insignia(i, cls) {
+    var tier = i < 2 ? 0 : i < 5 ? 1 : i < 9 ? 2 : 3;
+    var n = tier === 0 ? i + 1 : tier === 1 ? i - 1 : tier === 2 ? i - 4 : i - 8;
+    var out = '<svg class="insignia ins-t' + tier + (cls ? " " + cls : "") + '" viewBox="0 0 32 40" aria-hidden="true"><rect class="ins-bg" x="3" y="1.5" width="26" height="37" rx="7"/>';
+    var k;
+    if (tier === 0) for (k = 0; k < n; k++) out += '<path class="ins-ln" d="M9 ' + (24 - k * 7) + 'l7 -5 7 5"/>';
+    else if (tier === 1) for (k = 0; k < n; k++) out += '<path class="ins-ln" d="M9 ' + (27 - k * 6) + 'h14"/>';
+    else {
+      out += tier === 2 ? '<path class="ins-ln ins-st" d="M16 6v29"/>' : '<path class="ins-ln ins-st" d="M12.5 6v29M19.5 6v29"/>';
+      for (k = 0; k < n; k++) {
+        var cy = 30 - k * 7, pts = [];
+        for (var a = 0; a < 10; a++) { var rr = a % 2 ? 1.5 : 3.6, ang = -Math.PI / 2 + a * Math.PI / 5; pts.push((16 + rr * Math.cos(ang)).toFixed(1) + "," + (cy + rr * Math.sin(ang)).toFixed(1)); }
+        out += '<polygon class="ins-star" points="' + pts.join(" ") + '"/>';
+      }
+    }
+    return out + "</svg>";
   }
 
   /* ------------------------------------------------------------------
@@ -518,7 +568,14 @@
     $("#statBest").textContent = fmt(best);
     $("#statAcc").textContent = st.answered ? Math.round(st.correct / st.answered * 100) + "%" : "–";
     $("#statDone").textContent = fmt(st.answered);
-    $("#examDesc").textContent = Math.min(MODES.exam.count, BANK.length) + " câu trải đều các chủ đề, " + MODES.exam.timer + " giây mỗi câu. Trả lời nhanh được thưởng điểm.";
+    var du = getDuty(), rk = rankOf(du.xp), dd = liveDays(du.days, du.last);
+    $(".profile-hello").textContent = rk.name;
+    $("#dutyBadge").innerHTML = insignia(rk.i);
+    $("#dutyRank").textContent = rk.name;
+    $("#dutyFill").style.width = (rk.next ? Math.min(100, (du.xp - rk.min) / (rk.next[0] - rk.min) * 100) : 100) + "%";
+    $("#dutyMeta").textContent = (rk.next ? fmt(du.xp) + "/" + fmt(rk.next[0]) + " điểm lên " + rk.next[1] : fmt(du.xp) + " điểm · cấp cao nhất") +
+      " · tuần này +" + fmt(du.wxp) + (dd > 1 ? " · " + dd + " ngày liền" : "");
+    $("#examDesc").textContent = Math.min(MODES.exam.count, BANK.length) + " câu như đề thật, trải đều các chủ đề, " + MODES.exam.timer + " giây mỗi câu. Trả lời nhanh được thưởng điểm.";
     var wb = wrongList();
     $("#wrongBadge").hidden = !wb.length;
     $("#wrongBadge").textContent = wb.length;
@@ -544,6 +601,7 @@
     });
   });
   $("#openLeaderboard").addEventListener("click", function () { openLeaderboard("exam", "home"); });
+  $("#dutyCard").addEventListener("click", function () { openLeaderboard("duty", "home"); });
 
   /* ------------------------------------------------------------------
    * Practice setup
@@ -782,7 +840,7 @@
     });
   });
   // Closing the tab or switching apps keeps the latest position.
-  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden" && current === "quiz") saveRun(); });
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") { if (current === "quiz") saveRun(); flushDuty(); } });
   window.addEventListener("pagehide", function () { if (current === "quiz") saveRun(); });
 
   function beginGame(g) {
@@ -837,6 +895,7 @@
 
   function renderQuestion() {
     var cq = game.qs[game.i];
+    game.shownAt = Date.now();
     var total = game.qs.length;
     game.locked = false;
 
@@ -983,6 +1042,12 @@
     // Spaced repetition record (timeouts count as wrong; skips are not recorded).
     var wasWrong = picked !== -2 && inWrongBook(cq.src.id);
     var mrec = picked === -2 ? null : recordMastery(cq.src.id, cq.correct, cq.conf);
+    if (picked !== -2) {
+      var dpts = 1 + (cq.correct ? 2 : 0) + (cq.correct && cq.conf !== "guess" && mrec && mrec.b === MASTERED_BOX ? 5 : 0);
+      var up = earnDuty(dpts, Math.max(1, Math.min(120, Math.round((Date.now() - (game.shownAt || Date.now())) / 1000))));
+      game.duty = (game.duty || 0) + dpts;
+      if (up) { game.rankUp = up; setTimeout(function () { toast("Thăng cấp " + up.name + "!"); }, 400); }
+    }
     cq.wb = null;
     if (picked !== -2) {
       if (cq.correct && wasWrong && !inWrongBook(cq.src.id)) { game.cleared = (game.cleared || 0) + 1; cq.wb = { cleared: true, left: wrongList().length }; }
@@ -1395,6 +1460,15 @@
       submitOnline(game.mode, entry);
     }
 
+    var dEl = $("#resultDuty");
+    if (game.duty) {
+      var dr = rankOf(getDuty().xp);
+      dEl.innerHTML = insignia(dr.i, "ins-sm") + "<span>+" + fmt(game.duty) + " điểm chăm chỉ · " + (game.rankUp ? "Thăng cấp <strong>" + dr.name + "</strong>!" : dr.name +
+        (dr.next ? ", còn " + fmt(dr.next[0] - getDuty().xp) + " điểm lên " + dr.next[1] : "")) + "</span>";
+      dEl.hidden = false;
+    } else dEl.hidden = true;
+    flushDuty();
+
     lastResult = { entry: entry || null, mode: game.mode, qs: game.qs, score: game.score, correct: correct, total: total, acc: acc, rank: rank, opts: game.opts, pool: null };
 
     $("#resultMode").textContent = game.cfg.label + ((game.mode === "practice" || game.mode === "learn" || game.mode === "trap") && game.opts.topic && TOPIC_MAP[game.opts.topic] ? " · " + TOPIC_MAP[game.opts.topic].short : "");
@@ -1605,12 +1679,43 @@
         send(mode, e).then(function () { unqueue(mode, e); }, function (err) { if (err.status && err.status < 500 && err.status !== 429 && err.status !== 404) unqueue(mode, e); });
       });
     }
+    function dutyBoard(period) {
+      var q = period === "week" ? "&wk=eq." + vnWeek() + "&order=wxp.desc,updated_at.asc" : "&order=xp.desc,updated_at.asc";
+      return req("/rest/v1/duty?select=pid,name,xp,wxp,days,day,answered,updated_at" + q + "&limit=" + LB_MAX).then(function (rows) {
+        var list = (Array.isArray(rows) ? rows : []).filter(function (x) { return x && typeof x.xp === "number" && typeof x.name === "string"; });
+        cache["duty-" + period] = { list: list, at: Date.now() };
+        return list;
+      });
+    }
+    function addXp(e) {
+      return req("/rest/v1/rpc/add_xp", { method: "POST", body: JSON.stringify(e) }).then(function (r) { delete cache["duty-week"]; delete cache["duty-all"]; return r || {}; });
+    }
     function report(r) {
       if (!enabled) return Promise.reject(new Error("offline"));
       return req("/rest/v1/rpc/submit_report", { method: "POST", body: JSON.stringify(r) });
     }
-    return { enabled: enabled, board: board, submit: submit, flush: flush, report: report, cached: function (m) { return cache[m]; } };
+    return { enabled: enabled, board: board, dutyBoard: dutyBoard, addXp: addXp, submit: submit, flush: flush, report: report, cached: function (m) { return cache[m]; } };
   })();
+
+  var dutyBusy = false, dutyNext = 0;
+  function flushDuty() {
+    if (!Online.enabled || !player || dutyBusy || Date.now() < dutyNext) return;
+    var d = getDuty(), pd = d.pend;
+    if (!pd || !pd.n) return;
+    var sent = { xp: pd.xp, n: pd.n, dur: pd.dur };
+    dutyBusy = true;
+    Online.addXp({ p_pid: player.id, p_name: player.name, p_xp: sent.xp, p_answered: sent.n, p_dur: sent.dur }).then(function () {
+      dutyBusy = false;
+      var cur = getDuty();
+      if (cur.pend) { cur.pend.xp -= sent.xp; cur.pend.n -= sent.n; cur.pend.dur -= sent.dur; if (cur.pend.n <= 0) cur.pend = null; }
+      Store.set(KEYS.duty, cur);
+    }, function (err) {
+      dutyBusy = false;
+      dutyNext = Date.now() + 15000;
+      // Rejected as invalid: drop it so it does not block later points. Anything else is retried later.
+      if (err && err.status === 400 && /bad|implausible/i.test(err.message || "")) { var cur = getDuty(); cur.pend = null; Store.set(KEYS.duty, cur); }
+    });
+  }
 
   function getBoard(mode) {
     var list = Store.get(KEYS.lb + mode, []);
@@ -1633,7 +1738,7 @@
   }
 
   function openLeaderboard(tab, from) {
-    lbTab = tab === "survival" ? "survival" : "exam";
+    lbTab = tab === "survival" || tab === "duty" ? tab : "exam";
     lbFrom = from || "home";
     renderLeaderboard();
     show("leaderboard");
@@ -1659,8 +1764,14 @@
     b.addEventListener("click", function () { lbScope = b.getAttribute("data-scope"); renderLeaderboard(); });
   });
 
+  var lbPeriod = "week";
+  $$("#lbPeriod button").forEach(function (b) {
+    b.addEventListener("click", function () { lbPeriod = b.getAttribute("data-period"); renderLeaderboard(); });
+  });
   function renderLeaderboard() {
     $$("#lbTabs button").forEach(function (b) { var on = b.getAttribute("data-lb") === lbTab; b.classList.toggle("is-active", on); b.setAttribute("aria-selected", on); });
+    $("#lbPeriod").hidden = lbTab !== "duty";
+    if (lbTab === "duty") { $("#lbScope").hidden = true; $("#lbClear").hidden = true; renderDuty(); return; }
     $("#lbScope").hidden = !Online.enabled;
     $$("#lbScope button").forEach(function (b) { b.classList.toggle("is-active", b.getAttribute("data-scope") === lbScope); });
     var seq = ++lbSeq;
@@ -1682,6 +1793,39 @@
     var list = getBoard(lbTab);
     $("#lbClear").hidden = !list.length;
     drawBoard(list, false);
+  }
+
+  function renderDuty() {
+    $$("#lbPeriod button").forEach(function (b) { b.classList.toggle("is-active", b.getAttribute("data-period") === lbPeriod); });
+    var seq = ++lbSeq, period = lbPeriod;
+    if (!Online.enabled) { drawDuty(null, period); return; }
+    flushDuty();
+    var c = Online.cached("duty-" + period);
+    if (c && Date.now() - c.at < 15000) { drawDuty(c.list, period); return; }
+    $("#lbList").innerHTML = '<div class="lb-loading" aria-busy="true" aria-label="Đang tải"><div class="lb-skel"></div><div class="lb-skel"></div><div class="lb-skel"></div><div class="lb-skel"></div></div>';
+    Online.dutyBoard(period).then(function (list) { if (seq === lbSeq) drawDuty(list, period); }, function () { if (seq === lbSeq) drawDuty(null, period); });
+  }
+  function drawDuty(list, period) {
+    var du = getDuty(), mine = rankOf(du.xp), me = player && player.id;
+    var head = '<div class="card duty-me">' + insignia(mine.i) + '<div><span class="duty-kicker">Cấp bậc của bạn</span><strong>' + mine.name + "</strong><span>" +
+      fmt(du.xp) + " điểm · tuần này +" + fmt(du.wxp) + (liveDays(du.days, du.last) > 1 ? " · " + liveDays(du.days, du.last) + " ngày liền" : "") + "</span></div></div>";
+    var how = '<p class="foot-note">Mỗi câu trả lời ở mọi chế độ được 1 điểm, đúng thêm 2 điểm, thuộc hẳn một câu thêm 5 điểm. Học đều mỗi ngày để lên quân hàm. Bảng tuần tính lại từ thứ Hai.</p>';
+    if (!list) {
+      $("#lbList").innerHTML = head + '<div class="empty"><span class="mode-icon tone-red">' + icon("alert") + "</span><h3>Chưa tải được bảng chung</h3><p>Điểm chăm chỉ vẫn được lưu trên máy và gửi lên khi có mạng.</p></div>" + how;
+      return;
+    }
+    var val = function (x) { return period === "week" ? x.wxp : x.xp; };
+    list = list.filter(function (x) { return val(x) > 0; });
+    if (!list.length) {
+      $("#lbList").innerHTML = head + '<div class="empty"><span class="mode-icon tone-gold">' + icon("trophy") + "</span><h3>" + (period === "week" ? "Tuần này chưa có ai" : "Chưa có ai trên bảng") + "</h3><p>Làm bài ở bất kỳ chế độ nào để có tên trên bảng.</p></div>" + how;
+      return;
+    }
+    var rows = list.map(function (x, i) {
+      var rk = rankOf(x.xp), days = liveDays(x.days, x.day);
+      return '<div class="lb-row' + (x.pid === me ? " is-me" : "") + '"><span class="lb-pos">' + (i + 1) + "</span>" + insignia(rk.i, "ins-row") + '<span class="lb-info"><div class="lb-name">' + esc(x.name) +
+        (x.pid === me ? ' <span class="tag">Bạn</span>' : "") + '</div><div class="lb-sub">' + rk.name + (days > 1 ? " · " + days + " ngày liền" : "") + " · " + fmt(x.answered) + ' câu</div></span><span class="lb-score">' + fmt(val(x)) + "</span></div>";
+    }).join("");
+    $("#lbList").innerHTML = head + '<div class="card lb-list">' + rows + '</div><p class="foot-note">' + (period === "week" ? "Điểm chăm chỉ tuần này" : "Tổng điểm chăm chỉ") + " · Top " + LB_MAX + "</p>" + how;
   }
 
   function drawBoard(list, online) {
@@ -1867,8 +2011,8 @@
     if (player && lv && Date.now() - (lv.savedAt || 0) < LIVE_TTL) resumeRun(lv, true);
     else clearLive();
   })();
-  if (player) setTimeout(Online.flush, 1500);
-  window.addEventListener("online", function () { if (player) Online.flush(); });
+  if (player) setTimeout(function () { Online.flush(); flushDuty(); }, 1500);
+  window.addEventListener("online", function () { if (player) { Online.flush(); dutyNext = 0; flushDuty(); } });
 
   if ("serviceWorker" in navigator && location.protocol === "https:") {
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () { /* offline cache optional */ }); });

@@ -12,7 +12,8 @@
 - **Đã thuộc / đang nhớ**: đúng 1–2 lần là “đang nhớ”, đúng 3 lần liên tiếp qua các lần ôn mới là “đã thuộc”; trang chủ và màn kết quả hiện cả hai.
 - **Cẩm nang học** (js/guide.js): cách học bảy bước, ý chính và khung nhớ từng chủ đề, các cặp dễ nhầm, bảng số liệu. Trong Học thông minh và Luyện tập có nút “Gợi ý cách nghĩ” theo dạng câu hỏi (vị trí, nhiệm vụ, nội dung, giải pháp…), chỉ gợi hướng suy nghĩ, không lộ đáp án.
 - **Luyện tập**: chọn chủ đề và số câu, không tính giờ, có đáp án đúng sau mỗi câu.
-- **Thi thử**: 30 câu ngẫu nhiên, 30 giây/câu, trả lời nhanh và liên tiếp đúng được thưởng điểm. Có xếp hạng.
+- **Thi thử**: 25 câu như đề thật, trải đều các chủ đề và xoay vòng để ít lặp, 30 giây/câu, trả lời nhanh và liên tiếp đúng được thưởng điểm. Có xếp hạng.
+- **Chiến sĩ chăm chỉ**: mọi câu trả lời ở mọi chế độ đều được điểm chăm chỉ (1 điểm, đúng thêm 2, thuộc hẳn một câu thêm 5). Điểm dồn lại để lên quân hàm từ Binh nhì tới Đại tá, có bảng xếp hạng Tuần này và Mọi lúc, đếm số ngày học liền. Máy chủ giới hạn 3000 điểm mỗi ngày. Cần chạy `server/duty.sql` (hoặc mở `server/duty.html` để sao chép) trong Supabase SQL Editor.
 - **Sinh tồn**: 3 mạng, 20 giây/câu, có vật phẩm x2 Điểm, 50:50, +10 giây, Khiên, Bỏ qua. Có xếp hạng.
 
 Sau mỗi câu sai, app hiện phương án đã chọn và đáp án đúng, tô rõ những chữ khác nhau giữa hai phương án.

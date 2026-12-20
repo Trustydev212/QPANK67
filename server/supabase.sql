@@ -40,7 +40,7 @@ begin
   if p_mode not in ('exam', 'survival') then raise exception 'bad mode'; end if;
   if p_pid !~ '^p[a-z0-9]{6,24}$' then raise exception 'bad player id'; end if;
   if char_length(v_name) not between 2 and 24 then raise exception 'bad name'; end if;
-  if p_mode = 'exam' and p_total <> 30 then raise exception 'bad total'; end if;
+  if p_mode = 'exam' and p_total not in (25, 30) then raise exception 'bad total'; end if;
   if p_correct < 0 or p_total < p_correct or p_total > 1000 or p_score < 0 or p_dur < 0 then raise exception 'bad numbers'; end if;
   -- 100 base + 50 speed + 50 combo per correct answer; survival has two x2 power-ups.
   v_max := p_correct * 200 + case when p_mode = 'survival' then 400 else 0 end;

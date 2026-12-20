@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SQL Chiến sĩ chăm chỉ</title><meta name="robots" content="noindex">
+<style>body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#0e1612;color:#e8efe9;padding:16px}
+button{position:sticky;top:8px;width:100%;min-height:52px;border:0;border-radius:14px;background:#3fae6a;color:#06140b;font:700 17px system-ui;margin-bottom:12px}
+pre{white-space:pre-wrap;word-break:break-word;font-size:12px;background:#17221b;padding:12px;border-radius:12px}</style></head>
+<body><button id="b" type="button">Sao chép toàn bộ SQL</button><pre id="s">-- QPAN Quiz: &quot;Chiến sĩ chăm chỉ&quot; board, and Thi thử with 25 questions.
+-- Run once in Supabase &gt; SQL Editor (after supabase.sql). Safe to run again.
+
+-- 1) Thi thử now has 25 questions (30-question papers from older app versions are still accepted).
+create or replace function public.submit_score(
+  p_mode text, p_pid text, p_name text, p_score int, p_correct int,
+  p_total int, p_streak int, p_dur int
+) returns json
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_name text;
+  v_max  int;
+  v_prev public.scores%rowtype;
+  v_best boolean := false;
+  v_rank int;
+begin
+  v_name := btrim(regexp_replace(regexp_replace(coalesce(p_name, &#x27;&#x27;), &#x27;[[:cntrl:]&lt;&gt;]&#x27;, &#x27;&#x27;, &#x27;g&#x27;), &#x27;\s+&#x27;, &#x27; &#x27;, &#x27;g&#x27;));
+  if p_mode not in (&#x27;exam&#x27;, &#x27;survival&#x27;) then raise exception &#x27;bad mode&#x27;; end if;
+  if p_pid !~ &#x27;^p[a-z0-9]{6,24}$&#x27; then raise exception &#x27;bad player id&#x27;; end if;
+  if char_length(v_name) not between 2 and 24 then raise exception &#x27;bad name&#x27;; end if;
+  if p_mode = &#x27;exam&#x27; and p_total not in (25, 30) then raise exception &#x27;bad total&#x27;; end if;
+  if p_correct &lt; 0 or p_total &lt; p_correct or p_total &gt; 1000 or p_score &lt; 0 or p_dur &lt; 0 then raise exception &#x27;bad numbers&#x27;; end if;
+  v_max := p_correct * 200 + case when p_mode = &#x27;survival&#x27; then 400 else 0 end;
+  if p_score &gt; v_max or (p_correct &gt; 0 and p_score &lt; 100) or p_streak &gt; p_correct then raise exception &#x27;implausible score&#x27;; end if;
+  if p_dur &lt; p_correct then raise exception &#x27;too fast&#x27;; end if;
+
+  select * into v_prev from public.scores where mode = p_mode and pid = p_pid for update;
+  if found then
+    if v_prev.updated_at &gt; now() - interval &#x27;8 seconds&#x27; then raise exception &#x27;too many requests&#x27;; end if;
+    if p_score &gt; v_prev.score then
+      update public.scores set name = v_name, score = p_score, correct = p_correct, total = p_total,
+        streak = p_streak, dur = p_dur, updated_at = now()
+      where mode = p_mode and pid = p_pid;
+      v_best := true;
+    else
+      update public.scores set name = v_name where mode = p_mode and pid = p_pid;
+    end if;
+  else
+    insert into public.scores (mode, pid, name, score, correct, total, streak, dur)
+    values (p_mode, p_pid, v_name, p_score, p_correct, p_total, p_streak, p_dur);
+  end if;
+
+  select count(*) + 1 into v_rank from public.scores s, public.scores me
+  where me.mode = p_mode and me.pid = p_pid and s.mode = p_mode
+    and (s.score &gt; me.score or (s.score = me.score and s.updated_at &lt; me.updated_at));
+  return json_build_object(&#x27;rank&#x27;, v_rank, &#x27;best&#x27;, v_best);
+end;
+$$;
+
+-- 2) Study points per player: total, this week (Monday start, Vietnam time), today, and days in a row.
+create table if not exists public.duty (
+  pid        text        primary key check (pid ~ &#x27;^p[a-z0-9]{6,24}$&#x27;),
+  name       text        not null check (char_length(name) between 2 and 24),
+  xp         integer     not null default 0 check (xp &gt;= 0),
+  wxp        integer     not null default 0 check (wxp &gt;= 0),
+  wk         date        not null,
+  dxp        integer     not null default 0 check (dxp &gt;= 0),
+  day        date        not null,
+  days       integer     not null default 1,
+  answered   integer     not null default 0,
+  updated_at timestamptz not null default now()
+);
+create index if not exists duty_xp_idx on public.duty (xp desc, updated_at);
+create index if not exists duty_wk_idx on public.duty (wk, wxp desc, updated_at);
+
+alter table public.duty enable row level security;
+drop policy if exists &quot;read duty&quot; on public.duty;
+create policy &quot;read duty&quot; on public.duty for select to anon, authenticated using (true);
+revoke insert, update, delete on public.duty from anon, authenticated;
+
+create or replace function public.add_xp(
+  p_pid text, p_name text, p_xp int, p_answered int, p_dur int
+) returns json
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_name  text;
+  v_today date := (now() at time zone &#x27;Asia/Ho_Chi_Minh&#x27;)::date;
+  v_week  date := date_trunc(&#x27;week&#x27;, (now() at time zone &#x27;Asia/Ho_Chi_Minh&#x27;))::date;
+  v_prev  public.duty%rowtype;
+  v_add   int;
+  v_xp    int;
+  v_rank  int;
+begin
+  v_name := btrim(regexp_replace(regexp_replace(coalesce(p_name, &#x27;&#x27;), &#x27;[[:cntrl:]&lt;&gt;]&#x27;, &#x27;&#x27;, &#x27;g&#x27;), &#x27;\s+&#x27;, &#x27; &#x27;, &#x27;g&#x27;));
+  if p_pid !~ &#x27;^p[a-z0-9]{6,24}$&#x27; then raise exception &#x27;bad player id&#x27;; end if;
+  if char_length(v_name) not between 2 and 24 then raise exception &#x27;bad name&#x27;; end if;
+  -- 1 point per answer, +2 when right, +5 when a question is newly mastered: at most 8 per answer.
+  if p_answered &lt; 1 or p_answered &gt; 600 or p_xp &lt; 1 or p_xp &gt; p_answered * 8 then raise exception &#x27;bad numbers&#x27;; end if;
+  -- At least one second per answer.
+  if p_dur &lt; p_answered then raise exception &#x27;implausible pace&#x27;; end if;
+
+  select * into v_prev from public.duty where pid = p_pid for update;
+  if found then
+    if v_prev.updated_at &gt; now() - interval &#x27;5 seconds&#x27; then raise exception &#x27;too many requests&#x27;; end if;
+    -- At most 3000 points a day, so the board rewards steady study, not farming.
+    v_add := least(p_xp, greatest(0, 3000 - case when v_prev.day = v_today then v_prev.dxp else 0 end));
+    update public.duty set
+      name = v_name,
+      xp = xp + v_add,
+      wxp = case when wk = v_week then wxp + v_add else v_add end,
+      wk = v_week,
+      dxp = case when day = v_today then dxp + v_add else v_add end,
+      days = case when day = v_today then days when day = v_today - 1 then days + 1 else 1 end,
+      day = v_today,
+      answered = answered + p_answered,
+      updated_at = now()
+    where pid = p_pid
+    returning xp into v_xp;
+  else
+    v_add := least(p_xp, 3000);
+    insert into public.duty (pid, name, xp, wxp, wk, dxp, day, days, answered)
+    values (p_pid, v_name, v_add, v_add, v_week, v_add, v_today, 1, p_answered);
+    v_xp := v_add;
+  end if;
+
+  select count(*) + 1 into v_rank from public.duty where xp &gt; v_xp;
+  return json_build_object(&#x27;xp&#x27;, v_xp, &#x27;added&#x27;, v_add, &#x27;rank&#x27;, v_rank);
+end;
+$$;
+
+revoke all on function public.add_xp(text, text, int, int, int) from public;
+grant execute on function public.add_xp(text, text, int, int, int) to anon, authenticated;
+</pre>
+<script>document.getElementById("b").onclick=function(){var t=document.getElementById("s").textContent,b=this;
+function ok(){b.textContent="Đã sao chép, dán vào Supabase SQL Editor"}
+if(navigator.clipboard)navigator.clipboard.writeText(t).then(ok,fb);else fb();
+function fb(){var a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();document.execCommand("copy");a.remove();ok()}}</script>
+</body></html>
