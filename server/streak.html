@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SQL Top chuỗi đúng</title><meta name="robots" content="noindex">
+<style>body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#0e1612;color:#e8efe9;padding:16px}
+button{position:sticky;top:8px;width:100%;min-height:52px;border:0;border-radius:14px;background:#3fae6a;color:#06140b;font:700 17px system-ui;margin-bottom:12px}
+pre{white-space:pre-wrap;word-break:break-word;font-size:12px;background:#17221b;padding:12px;border-radius:12px}</style></head>
+<body><button id="b" type="button">Sao chép toàn bộ SQL</button><pre id="s">-- QPAN Quiz: &quot;Top chuỗi đúng&quot; board (longest run of correct answers in a row, any mode).
+-- Run once in Supabase &gt; SQL Editor, after duty.sql. Safe to run again.
+
+alter table public.duty add column if not exists best_streak integer not null default 0 check (best_streak &gt;= 0);
+alter table public.duty add column if not exists streak_at timestamptz;
+create index if not exists duty_streak_idx on public.duty (best_streak desc, streak_at);
+
+-- Raise a player&#x27;s record. A record can only go up, and never beyond the answers that player has sent.
+create or replace function public.set_streak(p_pid text, p_streak int)
+returns json
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_prev public.duty%rowtype;
+  v_rank int;
+begin
+  if p_pid !~ &#x27;^p[a-z0-9]{6,24}$&#x27; then raise exception &#x27;bad player id&#x27;; end if;
+  if p_streak &lt; 1 or p_streak &gt; 2000 then raise exception &#x27;bad numbers&#x27;; end if;
+  select * into v_prev from public.duty where pid = p_pid for update;
+  if not found then raise exception &#x27;no study points yet&#x27;; end if;
+  if p_streak &gt; v_prev.answered then raise exception &#x27;implausible streak&#x27;; end if;
+  if v_prev.streak_at is not null and v_prev.streak_at &gt; now() - interval &#x27;5 seconds&#x27; then raise exception &#x27;too many requests&#x27;; end if;
+  if p_streak &gt; v_prev.best_streak then
+    update public.duty set best_streak = p_streak, streak_at = now() where pid = p_pid;
+  end if;
+  select count(*) + 1 into v_rank from public.duty where best_streak &gt; greatest(p_streak, v_prev.best_streak);
+  return json_build_object(&#x27;best&#x27;, greatest(p_streak, v_prev.best_streak), &#x27;rank&#x27;, v_rank);
+end;
+$$;
+
+revoke all on function public.set_streak(text, int) from public;
+grant execute on function public.set_streak(text, int) to anon, authenticated;
+</pre>
+<script>document.getElementById("b").onclick=function(){var t=document.getElementById("s").textContent,b=this;
+function ok(){b.textContent="Đã sao chép, dán vào Supabase SQL Editor"}
+if(navigator.clipboard)navigator.clipboard.writeText(t).then(ok,fb);else fb();
+function fb(){var a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();document.execCommand("copy");a.remove();ok()}}</script>
+</body></html>

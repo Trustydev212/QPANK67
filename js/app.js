@@ -206,12 +206,22 @@
    * Toast & modal
    * ------------------------------------------------------------------ */
   var toastTimer;
+  // The icon follows the message: a warning, a rank, a power-up, a resume, or a plain confirmation.
+  function toastKind(msg) {
+    if (/^(Chưa|Không|Máy chủ|Bạn đã gửi quá|Gửi điểm quá|Điểm này không|Bộ câu hỏi đã|Chủ đề này chưa)|đang được cập nhật/.test(msg)) return ["alert", "is-warn"];
+    if (/^Thăng cấp/.test(msg)) return ["medal", "is-gold"];
+    if (/^(Câu này được nhân đôi|Khiên|Thêm 10 giây)/.test(msg)) return ["zap", "is-gold"];
+    if (/^(Đã mở lại|Tiếp tục từ)/.test(msg)) return ["rotate", ""];
+    return ["check-circle", "is-ok"];
+  }
   function toast(msg) {
-    var el = $("#toast");
-    el.textContent = msg;
+    var el = $("#toast"), k = toastKind(msg);
+    el.className = "toast " + k[1] + (current === "quiz" || current === "oral" ? " is-top" : "");
+    el.innerHTML = icon(k[0], "i-sm") + "<span>" + esc(msg) + "</span>";
+    void el.offsetWidth;
     el.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { el.classList.remove("show"); }, 2200);
+    toastTimer = setTimeout(function () { el.classList.remove("show"); }, Math.min(4200, 1800 + msg.length * 30));
   }
 
   var modalOpen = false;
@@ -450,9 +460,10 @@
     if (d.wk !== vnWeek()) { d.wxp = 0; d.wk = vnWeek(); }
     return d;
   }
-  function earnDuty(pts, secs) {
+  function earnDuty(pts, secs, streak) {
     var d = getDuty(), before = rankOf(d.xp).i, today = vnDay();
     d.xp += pts; d.wxp += pts;
+    if (streak > (d.bs || 0)) { d.bs = streak; d.bsAt = Date.now(); }
     if (d.last !== today) { d.days = d.last === vnDay(Date.now() - 864e5) ? d.days + 1 : 1; d.last = today; }
     d.pend = d.pend || { xp: 0, n: 0, dur: 0 };
     d.pend.xp += pts; d.pend.n += 1; d.pend.dur += secs;
@@ -1070,7 +1081,7 @@
     var mrec = picked === -2 ? null : recordMastery(cq.src.id, cq.correct, cq.conf);
     if (picked !== -2) {
       var dpts = 1 + (cq.correct ? 2 : 0) + (cq.correct && cq.conf !== "guess" && mrec && mrec.b === MASTERED_BOX ? 5 : 0);
-      var up = earnDuty(dpts, Math.max(1, Math.min(120, Math.round((Date.now() - (game.shownAt || Date.now())) / 1000))));
+      var up = earnDuty(dpts, Math.max(1, Math.min(120, Math.round((Date.now() - (game.shownAt || Date.now())) / 1000))), game.streak);
       game.duty = (game.duty || 0) + dpts;
       if (up) { game.rankUp = up; setTimeout(function () { toast("Thăng cấp " + up.name + "!"); }, 400); }
     }
@@ -1718,6 +1729,16 @@
         return list;
       });
     }
+    function streakBoard() {
+      return req("/rest/v1/duty?select=pid,name,xp,best_streak&best_streak=gt.0&order=best_streak.desc,streak_at.asc&limit=" + LB_MAX).then(function (rows) {
+        var list = (Array.isArray(rows) ? rows : []).filter(function (x) { return x && typeof x.best_streak === "number" && typeof x.name === "string"; });
+        cache.streak = { list: list, at: Date.now() };
+        return list;
+      });
+    }
+    function setStreak(e) {
+      return req("/rest/v1/rpc/set_streak", { method: "POST", body: JSON.stringify(e) }).then(function (r) { delete cache.streak; return r || {}; });
+    }
     function addXp(e) {
       return req("/rest/v1/rpc/add_xp", { method: "POST", body: JSON.stringify(e) }).then(function (r) { delete cache["duty-week"]; delete cache["duty-all"]; return r || {}; });
     }
@@ -1725,14 +1746,31 @@
       if (!enabled) return Promise.reject(new Error("offline"));
       return req("/rest/v1/rpc/submit_report", { method: "POST", body: JSON.stringify(r) });
     }
-    return { enabled: enabled, board: board, dutyBoard: dutyBoard, addXp: addXp, submit: submit, flush: flush, report: report, cached: function (m) { return cache[m]; } };
+    return { enabled: enabled, board: board, dutyBoard: dutyBoard, streakBoard: streakBoard, setStreak: setStreak, addXp: addXp, submit: submit, flush: flush, report: report, cached: function (m) { return cache[m]; } };
   })();
 
-  var dutyBusy = false, dutyNext = 0;
+  var dutyBusy = false, dutyNext = 0, streakBusy = false, streakOff = false;
+  // The record goes up after the points, because the server checks it against the answers it has seen.
+  function syncStreak() {
+    if (!Online.enabled || !player || streakBusy || streakOff) return;
+    var d = getDuty(), bs = d.bs || 0;
+    if (bs <= (d.bsSent || 0) || (d.pend && d.pend.n)) return;
+    streakBusy = true;
+    Online.setStreak({ p_pid: player.id, p_streak: Math.min(bs, 2000) }).then(function () {
+      streakBusy = false;
+      var cur = getDuty(); cur.bsSent = Math.max(cur.bsSent || 0, bs); Store.set(KEYS.duty, cur);
+    }, function (err) {
+      streakBusy = false;
+      // Not set up on the server yet: stop trying until the next visit.
+      if (!err || err.status === 404) { streakOff = true; return; }
+      if (err.status === 400 && /bad|implausible/i.test(err.message || "")) { var cur = getDuty(); cur.bsSent = Math.max(cur.bsSent || 0, bs); Store.set(KEYS.duty, cur); }
+      else streakOff = true;
+    });
+  }
   function flushDuty() {
     if (!Online.enabled || !player || dutyBusy || Date.now() < dutyNext) return;
     var d = getDuty(), pd = d.pend;
-    if (!pd || !pd.n) return;
+    if (!pd || !pd.n) { syncStreak(); return; }
     var sent = { xp: pd.xp, n: pd.n, dur: pd.dur };
     dutyBusy = true;
     Online.addXp({ p_pid: player.id, p_name: player.name, p_xp: sent.xp, p_answered: sent.n, p_dur: sent.dur }).then(function () {
@@ -1740,6 +1778,7 @@
       var cur = getDuty();
       if (cur.pend) { cur.pend.xp -= sent.xp; cur.pend.n -= sent.n; cur.pend.dur -= sent.dur; if (cur.pend.n <= 0) cur.pend = null; }
       Store.set(KEYS.duty, cur);
+      syncStreak();
     }, function (err) {
       dutyBusy = false;
       dutyNext = Date.now() + 15000;
@@ -1769,7 +1808,7 @@
   }
 
   function openLeaderboard(tab, from) {
-    lbTab = tab === "survival" || tab === "duty" ? tab : "exam";
+    lbTab = tab === "survival" || tab === "duty" || tab === "streak" ? tab : "exam";
     lbFrom = from || "home";
     renderLeaderboard();
     show("leaderboard");
@@ -1803,6 +1842,7 @@
     $$("#lbTabs button").forEach(function (b) { var on = b.getAttribute("data-lb") === lbTab; b.classList.toggle("is-active", on); b.setAttribute("aria-selected", on); });
     $("#lbPeriod").hidden = lbTab !== "duty";
     if (lbTab === "duty") { $("#lbScope").hidden = true; $("#lbClear").hidden = true; renderDuty(); return; }
+    if (lbTab === "streak") { $("#lbScope").hidden = true; $("#lbClear").hidden = true; renderStreak(); return; }
     $("#lbScope").hidden = !Online.enabled;
     $$("#lbScope button").forEach(function (b) { b.classList.toggle("is-active", b.getAttribute("data-scope") === lbScope); });
     var seq = ++lbSeq;
@@ -1835,6 +1875,46 @@
     if (c && Date.now() - c.at < 15000) { drawDuty(c.list, period); return; }
     $("#lbList").innerHTML = '<div class="lb-loading" aria-busy="true" aria-label="Đang tải"><div class="lb-skel"></div><div class="lb-skel"></div><div class="lb-skel"></div><div class="lb-skel"></div></div>';
     Online.dutyBoard(period).then(function (list) { if (seq === lbSeq) drawDuty(list, period); }, function () { if (seq === lbSeq) drawDuty(null, period); });
+  }
+  function renderStreak() {
+    var seq = ++lbSeq;
+    if (!Online.enabled) { drawStreak(null); return; }
+    flushDuty();
+    var c = Online.cached("streak");
+    if (c && Date.now() - c.at < 15000) { drawStreak(c.list); return; }
+    $("#lbList").innerHTML = '<div class="lb-loading" aria-busy="true" aria-label="Đang tải"><div class="lb-skel"></div><div class="lb-skel"></div><div class="lb-skel"></div><div class="lb-skel"></div></div>';
+    Online.streakBoard().then(function (list) { if (seq === lbSeq) drawStreak(list); }, function (err) { if (seq === lbSeq) drawStreak(null, err && (err.status === 400 || err.status === 404)); });
+  }
+  function drawStreak(list, notReady) {
+    var du = getDuty(), me = player && player.id, bs = du.bs || 0, myPos = 0;
+    (list || []).forEach(function (x, i) { if (x.pid === me && !myPos) myPos = i + 1; });
+    var head = '<div class="card streak-head"><span class="streak-flame">' + icon("flame") + '</span><span class="streak-head-txt"><span class="duty-kicker">Kỷ lục của bạn</span>' +
+      "<strong><b>" + fmt(bs) + "</b> câu đúng liên tiếp</strong>" +
+      "<small>" + (bs ? (du.bsAt ? "Lập ngày " + fmtDate(du.bsAt) : "Giữ chuỗi càng dài, thứ hạng càng cao") : "Trả lời đúng liên tiếp để lập kỷ lục") + "</small></span>" +
+      (myPos ? '<span class="duty-pos"><b>#' + myPos + "</b>toàn bảng</span>" : "") + "</div>";
+    var foot = '<p class="foot-note">Tính chuỗi đúng dài nhất ở mọi chế độ. Trả lời sai hoặc hết giờ thì chuỗi về 0, khiên chắn giữ được chuỗi. Mỗi người giữ kỷ lục cao nhất · Top ' + LB_MAX + ".</p>";
+    var body;
+    if (!list) {
+      body = notReady
+        ? '<div class="empty"><span class="mode-icon tone-gold">' + icon("clock") + "</span><h3>Bảng đang được chuẩn bị</h3><p>Kỷ lục của bạn vẫn được lưu trên máy và sẽ tự gửi lên khi bảng mở.</p></div>"
+        : '<div class="empty"><span class="mode-icon tone-red">' + icon("alert") + "</span><h3>Chưa tải được bảng chung</h3><p>Kỷ lục vẫn được lưu trên máy và tự gửi lên khi có mạng.</p></div>";
+    } else if (!list.length) {
+      body = '<div class="empty"><span class="mode-icon tone-gold">' + icon("flame") + "</span><h3>Chưa có kỷ lục nào</h3><p>Trả lời đúng liên tiếp ở bất kỳ chế độ nào để ghi tên.</p></div>";
+    } else {
+      var top = list.slice(0, 3), order = [top[1], top[0], top[2]], pc = ["pod-2", "pod-1", "pod-3"], pr = [2, 1, 3];
+      var podium = '<div class="podium">' + order.map(function (x, k) {
+        if (!x) return "<div></div>";
+        return '<div class="pod ' + pc[k] + (x.pid === me ? " is-me" : "") + '"><div class="pod-avatar">' + esc(initials(x.name)) + '<span class="pod-rank">' + pr[k] + '</span></div><div class="pod-name">' + esc(x.name) +
+          '</div><div class="pod-score pod-streak">' + icon("flame", "i-xs") + fmt(x.best_streak) + '</div><div class="pod-base"></div></div>';
+      }).join("") + "</div>";
+      var rows = list.map(function (x, i) {
+        var rk = rankOf(x.xp || 0);
+        return '<div class="lb-row' + (x.pid === me ? " is-me" : "") + '"><span class="lb-pos">' + (i + 1) + '</span><span class="lb-info"><div class="lb-name">' + esc(x.name) + (x.pid === me ? ' <span class="tag">Bạn</span>' : "") +
+          '</div><div class="lb-sub">' + rk.name + '</div></span><span class="lb-score lb-streak">' + icon("flame", "i-xs") + fmt(x.best_streak) + "</span></div>";
+      }).join("");
+      body = podium + '<div class="card lb-list">' + rows + "</div>";
+    }
+    $("#lbList").innerHTML = head + body + foot;
   }
   function rankLadder(xp) {
     var cur = rankOf(xp).i;
@@ -2168,7 +2248,7 @@
       body: '<div class="greet">' +
         '<div class="greet-hero">' + mascot("hello", "greet-mascot") +
         '<span class="greet-spark s1">' + icon("star") + '</span><span class="greet-spark s2">' + icon("star") + '</span><span class="greet-spark s3">' + icon("star") + "</span></div>" +
-        '<span class="greet-kicker">Tiểu đội 6 · Tiểu đoàn 4</span>' +
+        '<span class="greet-kicker">Tiểu đội 6 · Lớp 19 · Tiểu đoàn 4</span>' +
         '<h3 class="greet-title">Chúc các đồng chí hoàn thành tốt học phần!</h3>' +
         '<p class="greet-msg">Chào <strong>' + name + "</strong>! Mỗi ngày ôn một chút, đến hôm thi bước vào thật vững vàng. Cả tiểu đội chúc bạn đạt kết quả thật cao.</p>" +
         '<div class="greet-sign">' + icon("shield-check", "i-sm") + "<span><b>Khóa 67 · K22</b><br>Trường Đại học FPT · Campus&nbsp;Cần&nbsp;Thơ</span></div>" +
@@ -2208,7 +2288,7 @@
         '<h3 class="greet-title">Chúc mừng ' + name + "!</h3>" +
         '<p class="greet-msg">Bạn đã thuộc trọn <strong>' + pr.total + (pr.oral ? " câu vấn đáp" : " câu") + "</strong> của Học phần " + md.num + ". Cả tiểu đội tự hào về bạn! Nhớ ôn lại đôi chút để giữ vững đến ngày thi.</p>" +
         '<div class="done-stats"><span><b>' + pr.total + "/" + pr.total + "</b>đã thuộc</span><span><b>" + fmt(du.xp) + "</b>điểm chăm chỉ</span><span><b>" + esc(rk.name) + "</b>quân hàm</span></div>" +
-        '<p class="done-sign">Tiểu đội 6 · Tiểu đoàn 4 · Khóa 67 K22 · ĐH&nbsp;FPT Cần&nbsp;Thơ</p>' +
+        '<p class="done-sign">Tiểu đội 6 · Lớp 19 · Tiểu đoàn 4 · Khóa 67 K22 · ĐH&nbsp;FPT Cần&nbsp;Thơ</p>' +
         "</div>",
       actions: actions
     });
