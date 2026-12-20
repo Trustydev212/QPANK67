@@ -130,6 +130,16 @@
   /* ------------------------------------------------------------------
    * Theme, sound, haptics
    * ------------------------------------------------------------------ */
+  // Effects level: full, lite (no motion-heavy extras) or off. Follows "reduce motion" until the player picks one.
+  function fxLevel() {
+    if (settings.fx === "full" || settings.fx === "lite" || settings.fx === "off") return settings.fx;
+    return window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches ? "lite" : "full";
+  }
+  function applyFx() {
+    document.documentElement.setAttribute("data-fx", fxLevel());
+    var c = document.getElementById("hudCombo");
+    if (c) c.removeAttribute("data-tier");
+  }
   function applyTheme() {
     var t = settings.theme;
     if (t === "auto") t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
@@ -316,9 +326,15 @@
         var p = x.split(":");
         return '<button type="button" data-theme="' + p[0] + '" class="' + (settings.theme === p[0] ? "is-active" : "") + '">' + p[1] + "</button>";
       }).join("") + "</div>";
+    var fxSeg = '<div class="set-row">' + icon("flame") + '<span class="set-text">Hiệu ứng chuỗi</span></div>' +
+      '<div class="seg" id="fxSeg" style="margin-bottom:6px">' +
+      ["full:Đầy đủ", "lite:Nhẹ", "off:Tắt"].map(function (x) {
+        var p = x.split(":");
+        return '<button type="button" data-fx="' + p[0] + '" class="' + (fxLevel() === p[0] ? "is-active" : "") + '">' + p[1] + "</button>";
+      }).join("") + "</div>";
     openModal({
       icon: "settings", tone: "green", title: "Cài đặt",
-      body: '<div style="text-align:left">' + row("setSound", "volume", "Âm thanh", settings.sound) + row("setVibrate", "vibrate", "Rung khi trả lời sai", settings.vibrate) + themeSeg + "</div>",
+      body: '<div style="text-align:left">' + row("setSound", "volume", "Âm thanh", settings.sound) + row("setVibrate", "vibrate", "Rung khi trả lời sai", settings.vibrate) + themeSeg + fxSeg + "</div>",
       actions: [
         { label: "Xoá toàn bộ dữ liệu trên máy", cls: "btn-text", icon: "trash", close: false, onClick: function () { confirmReset(); return false; } },
         { label: "Xong", cls: "btn-primary" }
@@ -335,6 +351,14 @@
       });
     });
   }
+  $(".modal").addEventListener("click", function (e) {
+    var b = e.target.closest("#fxSeg button");
+    if (!b) return;
+    settings.fx = b.getAttribute("data-fx");
+    Store.set(KEYS.settings, settings);
+    $$("#fxSeg button").forEach(function (x) { x.classList.toggle("is-active", x === b); });
+    applyFx();
+  });
   $("#settingsBtn").addEventListener("click", openSettings);
 
   function confirmReset() {
@@ -580,6 +604,7 @@
     $("#timer").hidden = !cfg.timer;
     $("#powerups").hidden = !cfg.powerups;
     $("#progress").setAttribute("aria-valuemax", String(qs.length));
+    setHeat(0);
     show("quiz");
     renderQuestion();
   }
@@ -593,12 +618,12 @@
       combo.setAttribute("data-tier", String(tier));
       $("#comboFlame").innerHTML = flameImg(tier);
     }
-    combo.className = "hud-item hud-combo" + (tier ? " t" + tier : "") + (combo.classList.contains("is-out") ? " is-out" : "");
+    combo.className = "hud-item hud-combo" + (tier ? " t" + tier : "") + (combo.classList.contains("is-out") ? " is-out" : "") + (combo.classList.contains("is-frozen") ? " is-frozen" : "");
     if (!combo.classList.contains("is-out")) {
       if ($("#comboVal").textContent !== "x" + game.streak && game.streak >= 2) { combo.classList.remove("bump"); void combo.offsetWidth; combo.classList.add("bump"); }
       $("#comboVal").textContent = "x" + game.streak;
     }
-    setHeat(game.streak >= 5 ? tierOf(game.streak) : 0);
+    setHeat(game.streak);
     if (game.cfg.lives) {
       var h = "";
       for (var i = 0; i < game.cfg.lives; i++) h += icon("heart", i < game.lives ? "is-full" : "is-lost");
@@ -776,6 +801,7 @@
       game.qs.splice(Math.min(game.i + (cq.conf === "sure" ? 2 : game.mode === "trap" ? 3 : 4), game.qs.length), 0, redo);
     }
     if (!cq.correct && !shielded && hadStreak >= 3) extinguish(hadStreak);
+    if (shielded && game.streak >= 2) { renderHud(); freezeStreak(game.streak); }
 
     // Paint options
     $$("#options .opt").forEach(function (b) {
@@ -789,6 +815,7 @@
     $("#options").classList.toggle("no-clamp", /^(cả|tất cả)/i.test(cq.options[cq.answer]));
     if (cq.correct) celebrate($('#options .opt[data-i="' + cq.answer + '"]'));
     else flashBad();
+    renderHud();
     if (gained) floatPoints("+" + fmt(gained));
     if (cq.wb && cq.wb.cleared && !cq.wb.left) popBanner("trophy", "Sổ câu sai đã sạch!", "is-gold");
     else if (cq.correct && (game.streak === 3 || game.streak === 5 || (game.streak >= 10 && game.streak % 5 === 0))) streakPop(game.streak);
@@ -931,6 +958,7 @@
 
   function celebrate(btn) {
     if (!btn) return;
+    if (fxLevel() === "off") return;
     btn.classList.remove("fx"); void btn.offsetWidth; btn.classList.add("fx");
     if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     var colors = ["#22c55e", "#facc15", "#3b82f6", "#f97316", "#10b981"];
@@ -966,6 +994,7 @@
   }
   // Animated flame art per streak tier: 1 small orange, 2 fierce orange, 3 blue.
   function flameImg(tier) {
+    if (fxLevel() === "off") return icon("flame");
     return '<img src="assets/fire-' + (tier || 1) + '.webp" alt="" decoding="async" draggable="false">';
   }
   // Warm the image cache so the first streak shows instantly.
@@ -973,6 +1002,7 @@
   function tierOf(n) { return n >= 10 ? 3 : n >= 5 ? 2 : 1; }
   var STREAK_WORDS = { 3: "Khởi động!", 5: "Đang nóng!", 10: "Bùng cháy!", 15: "Không thể cản!", 20: "Huyền thoại!" };
   function streakPop(n) {
+    if (fxLevel() === "off") return;
     var s = $('[data-screen="quiz"]');
     $$(".streak-pop, .fx-pop", s).forEach(function (o) { o.parentNode.removeChild(o); });
     var tier = tierOf(n);
@@ -1000,10 +1030,29 @@
     $("#comboVal").textContent = "x" + n;
     setTimeout(function () { c.classList.remove("is-out"); if (!game || game.streak < 2) c.hidden = true; if (game) renderHud(); }, 900);
     setHeat(0);
+    coolDown();
   }
-  function setHeat(t) {
+  // Frame-only streak heat: the progress bar burns and the screen edges warm up; the reading area never changes.
+  function setHeat(n) {
+    var t = n >= 10 ? 3 : n >= 5 ? 2 : 0;
     var h = $("#heat");
     h.className = "heat" + (t ? " h" + t : "");
+    h.style.setProperty("--k", t ? Math.min(1, (n - 4) / 12).toFixed(2) : "0");
+    $("#progress").className = "progress" + (t ? " fire-" + t : "");
+  }
+  // 3. Shield saves the streak: the flame freezes over instead of going out.
+  function freezeStreak(n) {
+    var c = $("#hudCombo");
+    c.classList.remove("is-frozen"); void c.offsetWidth; c.classList.add("is-frozen");
+    clearTimeout(freezeStreak.t);
+    freezeStreak.t = setTimeout(function () { c.classList.remove("is-frozen"); }, 1800);
+    popBanner("shield", "Khiên giữ chuỗi x" + n, "is-ice");
+  }
+  // 4. Streak lost: the frame cools for a moment.
+  function coolDown() {
+    var s = $('[data-screen="quiz"]');
+    s.classList.remove("is-cool"); void s.offsetWidth; s.classList.add("is-cool");
+    setTimeout(function () { s.classList.remove("is-cool"); }, 600);
   }
 
   function floatPoints(text) {
@@ -1526,6 +1575,7 @@
    * Boot
    * ------------------------------------------------------------------ */
   applyTheme();
+  applyFx();
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && modalOpen && $("#modal").dataset.dismissible !== "0") closeModal(false); });
   window.addEventListener("error", function (e) { console.error("[QPAN]", e.message); });
 
