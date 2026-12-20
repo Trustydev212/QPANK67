@@ -21,7 +21,7 @@
     { id: "skip", label: "Bỏ qua", icon: "skip", color: "var(--red)", uses: 1 }
   ];
   var LB_MAX = 50;
-  var KEYS = { player: "qpan.player", settings: "qpan.settings", lb: "qpan.lb.", stats: "qpan.stats", prefs: "qpan.prefs", mastery: "qpan.mastery", run: "qpan.run", live: "qpan.live", examSeen: "qpan.examSeen", duty: "qpan.duty" };
+  var KEYS = { player: "qpan.player", settings: "qpan.settings", lb: "qpan.lb.", stats: "qpan.stats", prefs: "qpan.prefs", mastery: "qpan.mastery", run: "qpan.run", live: "qpan.live", examSeen: "qpan.examSeen", duty: "qpan.duty", oral: "qpan.oral" };
   var LETTERS = "ABCDEF";
   // Học phần (TT 05/2020/TT-BGDĐT). A module is available as soon as its question file is loaded.
   var MODULES = [
@@ -133,8 +133,13 @@
   var BANK = [], TOPICS = [];
   function moduleOf(id) { for (var i = 0; i < MODULES.length; i++) if (MODULES[i].id === id) return MODULES[i]; return MODULES[0]; }
   function moduleCount(id) { return ALL_BANK.filter(function (q) { return TOPIC_MAP[q.topic].module === id; }).length; }
+  // Oral-exam modules (vấn đáp) have đề with open questions instead of a multiple-choice bank.
+  var ORAL = window.QPAN_ORAL || {};
+  function oralDeck(id) { return ORAL[id] || []; }
+  function oralTotal(id) { return oralDeck(id).reduce(function (n, d) { return n + d.items.length; }, 0); }
+  function moduleAvail(id) { return moduleCount(id) || oralTotal(id); }
   function setModule(id) {
-    if (!moduleCount(id)) id = "hp1";
+    if (!moduleAvail(id)) id = "hp1";
     prefs.module = id;
     TOPICS = DATA.topics.filter(function (t) { return t.module === id; });
     BANK = ALL_BANK.filter(function (q) { return TOPIC_MAP[q.topic].module === id; });
@@ -275,7 +280,7 @@
     history.pushState({ app: 2 }, "");
     if (modalOpen) { if ($("#modal").dataset.dismissible !== "0") closeModal(false); return; }
     if (current === "quiz") confirmQuit();
-    else if (current === "wrongbook" || current === "guide") show("home");
+    else if (current === "wrongbook" || current === "guide" || current === "oral") show("home");
     else if (current === "review") show("result");
     else if (current === "leaderboard") show(lbFrom);
     else if (current === "setup" || current === "result") show("home");
@@ -384,20 +389,20 @@
 
   function openModules() {
     var rows = MODULES.map(function (m) {
-      var n = moduleCount(m.id), on = m.id === prefs.module;
+      var n = moduleAvail(m.id), on = m.id === prefs.module, oral = !moduleCount(m.id) && n;
       var topics = DATA.topics.filter(function (t) { return t.module === m.id; }).length;
       return '<button type="button" class="hp-row' + (on ? " is-active" : "") + (n ? "" : " is-locked") + '" data-hp="' + m.id + '">' +
         '<span class="hp-num">' + m.num + "</span>" +
         '<span class="hp-body"><span class="hp-kicker">Học phần ' + m.num + " · " + m.kind + "</span>" +
         '<span class="hp-name">' + esc(m.name) + "</span>" +
-        '<span class="hp-meta">' + (n ? n + " câu · " + topics + " chủ đề" : "Đang cập nhật câu hỏi") + "</span></span>" +
+        '<span class="hp-meta">' + (oral ? n + " câu vấn đáp · " + oralDeck(m.id).length + " đề" : n ? n + " câu · " + topics + " chủ đề" : "Đang cập nhật câu hỏi") + "</span></span>" +
         (on ? icon("check", "hp-check") : n ? "" : '<span class="tag">Sắp có</span>') + "</button>";
     }).join("");
     openModal({ icon: "book", tone: "green", title: "Chọn học phần", body: '<div class="hp-list">' + rows + "</div>", actions: [{ label: "Đóng", cls: "btn-ghost" }] });
     $$("#modal .hp-row").forEach(function (b) {
       b.addEventListener("click", function () {
         var id = b.getAttribute("data-hp");
-        if (!moduleCount(id)) { toast("Học phần " + moduleOf(id).num + " đang được cập nhật, sẽ có sớm."); return; }
+        if (!moduleAvail(id)) { toast("Học phần " + moduleOf(id).num + " đang được cập nhật, sẽ có sớm."); return; }
         if (id !== prefs.module) { setModule(id); renderHome(); toast("Đã chuyển sang Học phần " + moduleOf(id).num); }
         closeModal(true);
       });
@@ -411,7 +416,7 @@
       body: "<p>Tên, thống kê và bảng xếp hạng trên máy này sẽ bị xoá. Không thể hoàn tác.</p>",
       actions: [
         { label: "Xoá dữ liệu", cls: "btn-danger", onClick: function () {
-          [KEYS.player, KEYS.stats, KEYS.prefs, KEYS.mastery, KEYS.examSeen, KEYS.duty, KEYS.lb + "exam", KEYS.lb + "survival", "qpan.pending"].forEach(Store.del);
+          [KEYS.player, KEYS.stats, KEYS.prefs, KEYS.mastery, KEYS.examSeen, KEYS.duty, KEYS.oral, KEYS.lb + "exam", KEYS.lb + "survival", "qpan.pending"].forEach(Store.del);
           mastery = {};
           player = null;
           $("#nameInput").value = "";
@@ -602,6 +607,13 @@
     $("#hpNum").textContent = md.num;
     $("#hpKicker").textContent = "Học phần " + md.num + " · " + md.kind;
     $("#hpName").textContent = md.name;
+    var oral = !BANK.length && oralTotal(prefs.module) > 0;
+    $('[data-screen="home"]').classList.toggle("is-oral", oral);
+    $("#oralHome").hidden = !oral;
+    if (oral) {
+      renderOralHome();
+      $("#bankInfo").textContent = "Học phần " + md.num + " · " + oralDeck(prefs.module).length + " đề · " + oralTotal(prefs.module) + " câu vấn đáp";
+    }
     renderResume();
   }
 
@@ -2003,6 +2015,116 @@
     return '<div class="g-num"><span class="g-num-v">' + esc(x.v) + '</span><span class="g-num-d">' + esc(x.d) + (t ? '<em>' + esc(t.short) + "</em>" : "") + "</span></div>";
   }
   $("#openGuide").addEventListener("click", function () { renderGuide(); show("guide"); });
+
+  /* ------------------------------------------------------------------
+   * Ôn vấn đáp (oral exam): answer aloud first, then open the model answer and rate yourself.
+   * ------------------------------------------------------------------ */
+  var oral = null;
+  function oralKey(m, de, cau) { return m + "|" + de + "|" + cau; }
+  function oralGet() { return Store.get(KEYS.oral, {}) || {}; }
+  function oralState(m, de, cau) { return oralGet()[oralKey(m, de, cau)] || null; }
+  function oralAll(m) {
+    var out = [];
+    oralDeck(m).forEach(function (d) { d.items.forEach(function (it) { out.push({ de: d.de, it: it }); }); });
+    return out;
+  }
+  function oralDeLabel(de) { return "Đề " + de.replace(/\s*,\s*/g, " · "); }
+  function renderOralHome() {
+    var m = prefs.module, all = oralAll(m), st = oralGet();
+    var known = all.filter(function (x) { var s = st[oralKey(m, x.de, x.it.cau)]; return s && s.r; }).length;
+    var todo = all.length - known;
+    var head = '<div class="card oral-intro">' +
+      '<div class="oral-intro-top">' + mascot("study") +
+      '<div class="oral-intro-txt"><span class="oral-kicker">Ôn vấn đáp</span>' +
+      '<strong class="oral-big">Đã nhớ ' + known + "/" + all.length + " câu</strong>" +
+      '<span class="oral-sub">Tự trả lời thành tiếng trước, rồi mở đáp án mẫu và tự chấm.</span></div></div>' +
+      '<span class="oral-meter"><i style="width:' + (all.length ? known / all.length * 100 : 0) + '%"></i></span>' +
+      '<div class="btn-row oral-intro-btns">' +
+      '<button class="btn btn-ghost" type="button" data-oral="shuffle">' + icon("shuffle") + "<span>Hỏi ngẫu nhiên</span></button>" +
+      '<button class="btn btn-primary" type="button" data-oral="todo"' + (todo ? "" : " disabled") + ">" + icon("rotate") + "<span>" + (todo ? "Ôn câu chưa nhớ (" + todo + ")" : "Đã nhớ hết") + "</span></button>" +
+      "</div></div>" +
+      '<h2 class="section-title">Chọn đề</h2>';
+    var list = oralDeck(m).map(function (d, di) {
+      var rows = d.items.map(function (it) {
+        var s = st[oralKey(m, d.de, it.cau)];
+        var cls = !s ? "" : s.r ? " is-ok" : " is-bad";
+        var lbl = !s ? "Chưa ôn" : s.r ? "Đã nhớ" : "Chưa nhớ";
+        return '<span class="oral-q"><span class="oral-dot' + cls + '" title="' + lbl + '" aria-label="' + lbl + '"></span><span class="oral-q-txt"><b>Câu ' + it.cau + ".</b> " + esc(it.q) + "</span></span>";
+      }).join("");
+      return '<button type="button" class="card oral-de" data-de="' + di + '">' +
+        '<span class="oral-de-head"><span class="oral-de-name">' + esc(oralDeLabel(d.de)) + "</span>" + icon("chevron-right", "i-sm muted") + "</span>" + rows + "</button>";
+    }).join("");
+    $("#oralHome").innerHTML = head + '<div class="oral-list">' + list + "</div>";
+    $$("#oralHome [data-de]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var d = oralDeck(m)[+b.getAttribute("data-de")];
+        startOral(oralDeLabel(d.de), d.items.map(function (it) { return { de: d.de, it: it }; }));
+      });
+    });
+    $$("#oralHome [data-oral]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var kind = b.getAttribute("data-oral"), pool = oralAll(m);
+        if (kind === "todo") pool = pool.filter(function (x) { var s = st[oralKey(m, x.de, x.it.cau)]; return !s || !s.r; });
+        if (!pool.length) return;
+        startOral(kind === "todo" ? "Câu chưa nhớ" : "Hỏi ngẫu nhiên", shuffle(pool.slice()));
+      });
+    });
+  }
+  function oralLine(l) {
+    var t = esc(l).replace(/“([^”]+)”/g, '<strong class="oral-cmd">“$1”</strong>');
+    if (/^- /.test(l)) return '<li class="ol-b">' + t.slice(2) + "</li>";
+    if (/^\+ /.test(l)) return '<li class="ol-s">' + t.slice(2) + "</li>";
+    if (/^[a-zđ]\)\s/.test(l)) return '<li class="ol-h">' + t + "</li>";
+    return '<li class="ol-p">' + t + "</li>";
+  }
+  function oralAnswerHtml(it) {
+    return it.answer.map(function (sec) {
+      var body = sec.lines.length ? '<ul class="oral-lines">' + sec.lines.map(oralLine).join("") + "</ul>" :
+        '<p class="oral-note">Phần này chấm qua thái độ: tư thế nghiêm túc, chào và báo cáo đúng điều lệnh khi bắt đầu và khi kết thúc.</p>';
+      return '<section class="oral-sec"><h3 class="oral-sec-h">' + esc(sec.h) + "</h3>" + body + "</section>";
+    }).join("");
+  }
+  function startOral(title, queue) {
+    oral = { title: title, queue: queue, i: 0, shown: false, t: Date.now(), m: prefs.module };
+    $("#oralTitle").textContent = title;
+    show("oral");
+    renderOral();
+  }
+  function renderOral() {
+    var x = oral.queue[oral.i], it = x.it, s = oralState(oral.m, x.de, it.cau);
+    $("#oralCount").textContent = (oral.i + 1) + "/" + oral.queue.length;
+    $("#oralFill").style.width = ((oral.i + (oral.shown ? 1 : 0)) / oral.queue.length * 100) + "%";
+    var prev = s ? '<span class="tag ' + (s.r ? "tag-new" : "tag-hot") + '">' + (s.r ? "Lần trước: đã nhớ" : "Lần trước: chưa nhớ") + "</span>" : "";
+    $("#oralBody").innerHTML =
+      '<div class="card oral-card">' +
+      '<span class="oral-card-kicker">' + esc(oralDeLabel(x.de)) + " · Câu " + it.cau + "</span>" + prev +
+      '<p class="oral-question">' + esc(it.q) + "</p></div>" +
+      (oral.shown ? '<div class="card oral-answer">' + oralAnswerHtml(it) + "</div>" :
+        '<div class="oral-tip">' + icon("info", "i-sm") + "<span>Trả lời thành tiếng như đang đứng trước giáo viên: chào, báo cáo, nêu ý chính rồi đến chi tiết. Với câu thực hành, hô to khẩu lệnh và đếm từng cử động. Xong mới bấm xem đáp án.</span></div>");
+    $("#oralAsk").hidden = oral.shown;
+    $("#oralRate").hidden = !oral.shown;
+    var sc = $('[data-screen="oral"] .scroll'); if (sc) sc.scrollTop = 0;
+  }
+  $("#oralReveal").addEventListener("click", function () { if (!oral) return; oral.shown = true; renderOral(); });
+  function rateOral(ok) {
+    if (!oral) return;
+    var x = oral.queue[oral.i], st = oralGet(), k = oralKey(oral.m, x.de, x.it.cau), prev = st[k];
+    st[k] = { r: ok ? 1 : 0, t: Date.now(), n: (prev && prev.n || 0) + 1 };
+    Store.set(KEYS.oral, st);
+    var secs = Math.max(1, Math.min(300, Math.round((Date.now() - oral.t) / 1000)));
+    var up = earnDuty(ok ? 3 : 1, secs);
+    if (up) toast("Thăng cấp " + up.name + "!");
+    if (oral.i + 1 < oral.queue.length) {
+      oral.i++; oral.shown = false; oral.t = Date.now(); renderOral();
+    } else {
+      var n = oral.queue.length;
+      oral = null;
+      show("home");
+      toast("Xong " + n + " câu vấn đáp. Tiếp tục giữ phong độ!");
+    }
+  }
+  $("#oralYes").addEventListener("click", function () { rateOral(true); });
+  $("#oralNo").addEventListener("click", function () { rateOral(false); });
   $("#guideSeg").addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b) return;
     guideTab = b.getAttribute("data-gtab"); renderGuide(); $("#guideBody").scrollTop = 0;

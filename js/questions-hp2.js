@@ -506,7 +506,7 @@
   ], "D");
   Q("atgt", "Anh (Chị) cho biết đâu là dấu hiệu vi phạm hành chính xảy ra trong bảo đảm trật tự, an toàn giao thông?", [
     "Hành vi phóng nhanh, vượt ẩu khi tham gia giao thông.",
-    "Tính chủ quan, lơi là trong tham gia giao thông.",
+    "Tính chủ quan, lơ là trong tham gia giao thông.",
     "Tính nguy hiểm cho xã hội.",
     "Tất cả các đáp án trên."
   ], "C");
