@@ -21,7 +21,7 @@
     { id: "skip", label: "Bỏ qua", icon: "skip", color: "var(--red)", uses: 1 }
   ];
   var LB_MAX = 50;
-  var KEYS = { player: "qpan.player", settings: "qpan.settings", lb: "qpan.lb.", stats: "qpan.stats", prefs: "qpan.prefs", mastery: "qpan.mastery", run: "qpan.run", live: "qpan.live" };
+  var KEYS = { player: "qpan.player", settings: "qpan.settings", lb: "qpan.lb.", stats: "qpan.stats", prefs: "qpan.prefs", mastery: "qpan.mastery", run: "qpan.run", live: "qpan.live", examSeen: "qpan.examSeen" };
   var LETTERS = "ABCDEF";
   // Học phần (TT 05/2020/TT-BGDĐT). A module is available as soon as its question file is loaded.
   var MODULES = [
@@ -411,7 +411,7 @@
       body: "<p>Tên, thống kê và bảng xếp hạng trên máy này sẽ bị xoá. Không thể hoàn tác.</p>",
       actions: [
         { label: "Xoá dữ liệu", cls: "btn-danger", onClick: function () {
-          [KEYS.player, KEYS.stats, KEYS.prefs, KEYS.mastery, KEYS.lb + "exam", KEYS.lb + "survival", "qpan.pending"].forEach(Store.del);
+          [KEYS.player, KEYS.stats, KEYS.prefs, KEYS.mastery, KEYS.examSeen, KEYS.lb + "exam", KEYS.lb + "survival", "qpan.pending"].forEach(Store.del);
           mastery = {};
           player = null;
           $("#nameInput").value = "";
@@ -518,7 +518,7 @@
     $("#statBest").textContent = fmt(best);
     $("#statAcc").textContent = st.answered ? Math.round(st.correct / st.answered * 100) + "%" : "–";
     $("#statDone").textContent = fmt(st.answered);
-    $("#examDesc").textContent = Math.min(MODES.exam.count, BANK.length) + " câu ngẫu nhiên, " + MODES.exam.timer + " giây mỗi câu. Trả lời nhanh được thưởng điểm.";
+    $("#examDesc").textContent = Math.min(MODES.exam.count, BANK.length) + " câu trải đều các chủ đề, " + MODES.exam.timer + " giây mỗi câu. Trả lời nhanh được thưởng điểm.";
     var wb = wrongList();
     $("#wrongBadge").hidden = !wb.length;
     $("#wrongBadge").textContent = wb.length;
@@ -657,7 +657,8 @@
     }
     clearTimeout(saveSoon);
     var shuffleOptions = opts.shuffleOptions !== false;
-    var qs = (opts.keepOrder ? pool.slice() : shuffle(pool)).slice(0, count).map(function (q) { return prepareQuestion(q, shuffleOptions, mode); });
+    var list = opts.keepOrder ? pool.slice() : mode === "exam" ? examPick(pool, count) : shuffle(pool);
+    var qs = list.slice(0, count).map(function (q) { return prepareQuestion(q, shuffleOptions, mode); });
     beginGame({
       mode: mode, cfg: cfg, qs: qs, i: 0, score: 0, streak: 0, bestStreak: 0,
       lives: cfg.lives, locked: false, deadline: 0, limit: cfg.timer, startedAt: Date.now(),
@@ -667,6 +668,25 @@
       size0: qs.length, module: prefs.module,
       pu: {}
     });
+  }
+
+  /* Thi thử: every topic gets its share of the paper (like the real exam), and within a topic
+   * the questions shown least often in earlier papers come first, so repeated papers walk the whole bank. */
+  function examPick(pool, count) {
+    var seen = Store.get(KEYS.examSeen, {}) || {};
+    var groups = {}, order = [];
+    shuffle(pool).forEach(function (q) { if (!groups[q.topic]) { groups[q.topic] = []; order.push(q.topic); } groups[q.topic].push(q); });
+    order.forEach(function (t) { groups[t].sort(function (a, b) { return (seen[a.id] || 0) - (seen[b.id] || 0); }); });
+    var total = pool.length, quota = {}, used = 0;
+    var parts = order.map(function (t) { var exact = count * groups[t].length / total; quota[t] = Math.min(groups[t].length, Math.max(count >= order.length ? 1 : 0, Math.floor(exact))); used += quota[t]; return { t: t, f: exact - Math.floor(exact) }; });
+    parts.sort(function (a, b) { return b.f - a.f || Math.random() - 0.5; });
+    for (var k = 0; used < count && k < parts.length * 4; k++) { var t = parts[k % parts.length].t; if (quota[t] < groups[t].length) { quota[t]++; used++; } }
+    var out = [];
+    order.forEach(function (t) { out = out.concat(groups[t].slice(0, quota[t])); });
+    out = shuffle(out).slice(0, count);
+    out.forEach(function (q) { seen[q.id] = (seen[q.id] || 0) + 1; });
+    Store.set(KEYS.examSeen, seen);
+    return out;
   }
 
   /* ------------------------------------------------------------------
