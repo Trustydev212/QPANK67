@@ -2248,10 +2248,10 @@
       body: '<div class="greet">' +
         '<div class="greet-hero">' + mascot("hello", "greet-mascot") +
         '<span class="greet-spark s1">' + icon("star") + '</span><span class="greet-spark s2">' + icon("star") + '</span><span class="greet-spark s3">' + icon("star") + "</span></div>" +
-        '<span class="greet-kicker">Tiểu đội 6 · Lớp 19 · Tiểu đoàn 4</span>' +
+        '<span class="greet-kicker">Tiểu&nbsp;đội&nbsp;6 · Lớp&nbsp;19 · Tiểu&nbsp;đoàn&nbsp;4</span>' +
         '<h3 class="greet-title">Chúc các đồng chí hoàn thành tốt học phần!</h3>' +
         '<p class="greet-msg">Chào <strong>' + name + "</strong>! Mỗi ngày ôn một chút, đến hôm thi bước vào thật vững vàng. Cả tiểu đội chúc bạn đạt kết quả thật cao.</p>" +
-        '<div class="greet-sign">' + icon("shield-check", "i-sm") + "<span><b>Khóa 67 · K22</b><br>Trường Đại học FPT · Campus&nbsp;Cần&nbsp;Thơ</span></div>" +
+        '<div class="greet-sign">' + icon("shield-check", "i-sm") + "<span><b>Khóa 67 · K22</b><br><span class='nw'>Trường Đại học FPT</span> <span class='nw'>Campus Cần Thơ</span></span></div>" +
         "</div>",
       actions: [{ label: "Vào ôn thôi", cls: "btn-primary", icon: "arrow-right" }]
     });
@@ -2288,7 +2288,7 @@
         '<h3 class="greet-title">Chúc mừng ' + name + "!</h3>" +
         '<p class="greet-msg">Bạn đã thuộc trọn <strong>' + pr.total + (pr.oral ? " câu vấn đáp" : " câu") + "</strong> của Học phần " + md.num + ". Cả tiểu đội tự hào về bạn! Nhớ ôn lại đôi chút để giữ vững đến ngày thi.</p>" +
         '<div class="done-stats"><span><b>' + pr.total + "/" + pr.total + "</b>đã thuộc</span><span><b>" + fmt(du.xp) + "</b>điểm chăm chỉ</span><span><b>" + esc(rk.name) + "</b>quân hàm</span></div>" +
-        '<p class="done-sign">Tiểu đội 6 · Lớp 19 · Tiểu đoàn 4 · Khóa 67 K22 · ĐH&nbsp;FPT Cần&nbsp;Thơ</p>' +
+        '<p class="done-sign"><span class="nw">Tiểu đội 6 · Lớp 19 · Tiểu đoàn 4</span> <span class="nw">Khóa 67 K22 · ĐH FPT Cần Thơ</span></p>' +
         "</div>",
       actions: actions
     });

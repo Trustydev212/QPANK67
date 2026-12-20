@@ -1293,7 +1293,7 @@ details[open] > summary .g-chev, details[open] > summary .qhint-chev { transform
 .greet-sign { display: flex; align-items: center; gap: 10px; justify-content: center; margin: 16px auto 0; padding: 10px 14px; border-radius: 14px; background: var(--surface-2); text-align: left; font-size: 13px; line-height: 1.4; color: var(--text-2); max-width: 320px; }
 .greet-sign .i { flex: none; color: var(--brand); }
 .greet-sign b { color: var(--text); }
-.greet-link { display: block; margin: 8px auto 0; max-width: 300px; line-height: 1.5; text-wrap: balance; padding: 8px 12px; border: 0; background: none; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--text-3); text-align: center; cursor: pointer; border-radius: 10px; }
+.greet-link { display: block; margin: 8px auto 0; max-width: 340px; line-height: 1.5; text-wrap: balance; padding: 8px 12px; border: 0; background: none; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--text-3); text-align: center; cursor: pointer; border-radius: 10px; }
 .greet-link .i { display: inline-block; vertical-align: -2px; margin-right: 5px; color: var(--gold); fill: currentColor; }
 .greet-link:active { background: var(--surface-2); }
 @keyframes greet-pop { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -1319,7 +1319,7 @@ details[open] > summary .g-chev, details[open] > summary .qhint-chev { transform
   .done-stats span { padding: 8px 4px; }
   .modal-sheet.is-greet .modal-actions { margin-top: 12px; gap: 8px; }
 }
-.done-sign { margin: 12px auto 0; max-width: 32ch; font-size: 12.5px; font-weight: 700; color: var(--gold); line-height: 1.45; text-wrap: balance; }
+.done-sign { margin: 12px auto 0; max-width: 340px; font-size: 12.5px; font-weight: 700; color: var(--gold); line-height: 1.45; text-wrap: balance; }
 .hp-row .hp-kicker { white-space: normal; }
 .chip-btn { min-height: 32px; }
 
@@ -1337,3 +1337,5 @@ details[open] > summary .g-chev, details[open] > summary .qhint-chev { transform
 .pod-streak, .lb-streak { display: inline-flex; align-items: center; justify-content: center; gap: 3px; }
 .pod-streak .i, .lb-streak .i { color: color-mix(in srgb, #ff7a1a 85%, var(--text)); }
 @media (max-width: 413px) { .qhint-more { display: none; } }
+.greet-link .nw, .done-sign .nw { display: inline-block; white-space: nowrap; }
+.greet-sign .nw { display: inline-block; white-space: nowrap; }
