@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SQL Thống kê câu hỏi</title><meta name="robots" content="noindex">
+<style>body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#0e1612;color:#e8efe9;padding:16px}
+button{position:sticky;top:8px;width:100%;min-height:52px;border:0;border-radius:14px;background:#3fae6a;color:#06140b;font:700 17px system-ui;margin-bottom:12px}
+pre{white-space:pre-wrap;word-break:break-word;font-size:12px;background:#17221b;padding:12px;border-radius:12px}</style></head>
+<body><button id="b" type="button">Sao chép toàn bộ SQL</button><pre id="s">-- QPAN Quiz: anonymous per-question statistics (&quot;Câu cả khóa hay sai&quot;, &quot;Bẫy hay gặp&quot;).
+-- Run once in Supabase &gt; SQL Editor, after duty.sql. Safe to run again.
+-- Only counters per question are stored: how many answers, how many right, and how often each
+-- original option (A-F) was picked. No name or player id is kept with them.
+
+create table if not exists public.qstat (
+  qid        text        primary key check (qid ~ &#x27;^[a-z0-9]{1,12}-[0-9]{1,4}$&#x27;),
+  n          integer     not null default 0 check (n &gt;= 0),
+  ok         integer     not null default 0 check (ok &gt;= 0),
+  picks      integer[]   not null default &#x27;{0,0,0,0,0,0}&#x27;,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.qstat enable row level security;
+drop policy if exists &quot;read qstat&quot; on public.qstat;
+create policy &quot;read qstat&quot; on public.qstat for select to anon, authenticated using (true);
+revoke insert, update, delete on public.qstat from anon, authenticated;
+
+-- Per player bookkeeping for the rate limit and the plausibility check (never shown).
+alter table public.duty add column if not exists qlog_n integer not null default 0;
+alter table public.duty add column if not exists qlog_at timestamptz;
+
+-- p_items: [{&quot;q&quot;:&quot;cd1-3&quot;,&quot;ok&quot;:1,&quot;p&quot;:2}, ...]; p is the original option index, -1 for a timeout.
+-- A player can only log as many answers as the study points they have sent (plus a small margin).
+create or replace function public.log_answers(p_pid text, p_items jsonb)
+returns int
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_prev public.duty%rowtype;
+  v_cnt int;
+begin
+  if p_pid !~ &#x27;^p[a-z0-9]{6,24}$&#x27; then raise exception &#x27;bad player id&#x27;; end if;
+  if jsonb_typeof(p_items) &lt;&gt; &#x27;array&#x27; then raise exception &#x27;bad items&#x27;; end if;
+  v_cnt := jsonb_array_length(p_items);
+  if v_cnt &lt; 1 or v_cnt &gt; 60 then raise exception &#x27;bad items&#x27;; end if;
+  if exists (
+    select 1 from jsonb_array_elements(p_items) e
+    where jsonb_typeof(e) &lt;&gt; &#x27;object&#x27;
+       or coalesce(e-&gt;&gt;&#x27;q&#x27;, &#x27;&#x27;) !~ &#x27;^[a-z0-9]{1,12}-[0-9]{1,4}$&#x27;
+       or coalesce(e-&gt;&gt;&#x27;ok&#x27;, &#x27;&#x27;) not in (&#x27;0&#x27;, &#x27;1&#x27;)
+       or coalesce(e-&gt;&gt;&#x27;p&#x27;, &#x27;&#x27;) !~ &#x27;^-?[0-5]$&#x27;
+  ) then raise exception &#x27;bad items&#x27;; end if;
+
+  select * into v_prev from public.duty where pid = p_pid for update;
+  if not found then raise exception &#x27;no study points yet&#x27;; end if;
+  if v_prev.qlog_at is not null and v_prev.qlog_at &gt; now() - interval &#x27;5 seconds&#x27; then raise exception &#x27;too many requests&#x27;; end if;
+  if v_prev.qlog_n + v_cnt &gt; v_prev.answered + 30 then raise exception &#x27;implausible count&#x27;; end if;
+  update public.duty set qlog_n = qlog_n + v_cnt, qlog_at = now() where pid = p_pid;
+
+  insert into public.qstat as s (qid, n, ok, picks, updated_at)
+  select q, count(*)::int, sum(ok)::int,
+         array[sum((p = 0)::int), sum((p = 1)::int), sum((p = 2)::int), sum((p = 3)::int), sum((p = 4)::int), sum((p = 5)::int)]::int[],
+         now()
+  from (
+    select e-&gt;&gt;&#x27;q&#x27; as q, (e-&gt;&gt;&#x27;ok&#x27;)::int as ok, (e-&gt;&gt;&#x27;p&#x27;)::int as p
+    from jsonb_array_elements(p_items) e
+  ) it
+  group by q
+  on conflict (qid) do update set
+    n = s.n + excluded.n,
+    ok = s.ok + excluded.ok,
+    picks = array[s.picks[1] + excluded.picks[1], s.picks[2] + excluded.picks[2], s.picks[3] + excluded.picks[3],
+                  s.picks[4] + excluded.picks[4], s.picks[5] + excluded.picks[5], s.picks[6] + excluded.picks[6]],
+    updated_at = now();
+  return v_cnt;
+end;
+$$;
+
+revoke all on function public.log_answers(text, jsonb) from public;
+grant execute on function public.log_answers(text, jsonb) to anon, authenticated;
+</pre>
+<script>document.getElementById("b").onclick=function(){var t=document.getElementById("s").textContent,b=this;
+function ok(){b.textContent="Đã sao chép, dán vào Supabase SQL Editor"}
+if(navigator.clipboard)navigator.clipboard.writeText(t).then(ok,fb);else fb();
+function fb(){var a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();document.execCommand("copy");a.remove();ok()}}</script>
+</body></html>

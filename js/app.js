@@ -21,7 +21,7 @@
     { id: "skip", label: "Bỏ qua", icon: "skip", color: "var(--red)", uses: 1 }
   ];
   var LB_MAX = 50;
-  var KEYS = { player: "qpan.player", settings: "qpan.settings", lb: "qpan.lb.", stats: "qpan.stats", prefs: "qpan.prefs", mastery: "qpan.mastery", run: "qpan.run", live: "qpan.live", examSeen: "qpan.examSeen", duty: "qpan.duty", oral: "qpan.oral", greet: "qpan.greet", done: "qpan.done" };
+  var KEYS = { player: "qpan.player", settings: "qpan.settings", lb: "qpan.lb.", stats: "qpan.stats", prefs: "qpan.prefs", mastery: "qpan.mastery", run: "qpan.run", live: "qpan.live", examSeen: "qpan.examSeen", duty: "qpan.duty", oral: "qpan.oral", greet: "qpan.greet", done: "qpan.done", qlog: "qpan.qlog", qstat: "qpan.qstat" };
   var LETTERS = "ABCDEF";
   // Học phần (TT 05/2020/TT-BGDĐT). A module is available as soon as its question file is loaded.
   var MODULES = [
@@ -278,7 +278,7 @@
     var scr = $('[data-screen="' + name + '"]');
     var sc = scr && scr.querySelector(".scroll");
     if (sc) sc.scrollTop = 0;
-    if (name === "home") { renderHome(); if (typeof flushDuty === "function") flushDuty(); maybeGreet(); maybeDone(); }
+    if (name === "home") { renderHome(); if (typeof flushDuty === "function") flushDuty(); loadQstat(); maybeGreet(); maybeDone(); }
   }
   $$("[data-nav]").forEach(function (b) {
     b.addEventListener("click", function () { show(b.getAttribute("data-nav")); });
@@ -427,7 +427,7 @@
       body: "<p>Tên, thống kê và bảng xếp hạng trên máy này sẽ bị xoá. Không thể hoàn tác.</p>",
       actions: [
         { label: "Xoá dữ liệu", cls: "btn-danger", onClick: function () {
-          [KEYS.player, KEYS.stats, KEYS.prefs, KEYS.mastery, KEYS.examSeen, KEYS.duty, KEYS.oral, KEYS.greet, KEYS.done, KEYS.lb + "exam", KEYS.lb + "survival", "qpan.pending"].forEach(Store.del);
+          [KEYS.player, KEYS.stats, KEYS.prefs, KEYS.mastery, KEYS.examSeen, KEYS.duty, KEYS.oral, KEYS.greet, KEYS.done, KEYS.qlog, KEYS.lb + "exam", KEYS.lb + "survival", "qpan.pending"].forEach(Store.del);
           mastery = {};
           player = null;
           $("#nameInput").value = "";
@@ -468,6 +468,8 @@
     d.pend = d.pend || { xp: 0, n: 0, dur: 0 };
     d.pend.xp += pts; d.pend.n += 1; d.pend.dur += secs;
     d.n = (d.n || 0) + 1;
+    if (d.td !== today) { d.td = today; d.tn = 0; }
+    d.tn = (d.tn || 0) + 1;
     Store.set(KEYS.duty, d);
     var after = rankOf(d.xp);
     return after.i > before ? after : null;
@@ -517,11 +519,13 @@
   if (typeof mastery !== "object" || Array.isArray(mastery)) mastery = {};
 
   // conf: "guess" (a lucky hit does not count as known) or "sure" (a confident miss is flagged as a trap).
-  function recordMastery(id, ok, conf) {
+  // slow: right, but after a long think. It moves up, yet only a quick right answer makes it "đã thuộc".
+  function recordMastery(id, ok, conf, slow) {
     var m = mastery[id] || { b: 0, d: 0, n: 0, w: 0 };
     m.n++;
     if (ok && conf === "guess") { m.g = (m.g || 0) + 1; m.d = Date.now() + REVIEW_AFTER[1]; mastery[id] = m; Store.set(KEYS.mastery, mastery); return m; }
-    if (ok) m.b = Math.min(5, m.b + 1); else { m.b = 0; m.w++; if (conf === "sure") m.t = (m.t || 0) + 1; }
+    if (ok && slow) { if (m.b < MASTERED_BOX) m.b = Math.min(MASTERED_BOX - 1, m.b + 1); m.s = (m.s || 0) + 1; }
+    else if (ok) m.b = Math.min(5, m.b + 1); else { m.b = 0; m.w++; if (conf === "sure") m.t = (m.t || 0) + 1; }
     m.d = Date.now() + REVIEW_AFTER[m.b];
     mastery[id] = m;
     Store.set(KEYS.mastery, mastery);
@@ -540,6 +544,134 @@
     });
     return s;
   }
+  // Reading time grows with the text: about 12 s plus 1 s per 14 characters of question and options.
+  function slowLimit(cq) {
+    var len = (cq.src.q || "").length + cq.options.reduce(function (a, o) { return a + o.length; }, 0);
+    return 12 + len / 14;
+  }
+
+  /* ------------------------------------------------------------------
+   * Anonymous per-question statistics: what the whole class gets right, and which wrong option traps them.
+   * Only the question id, right/wrong and the original option index are sent, never a name.
+   * ------------------------------------------------------------------ */
+  var QSTAT_MIN = 12, qstat = null, qlogBusy = false, qlogOff = false, qstatBusy = false;
+  (function () { var c = Store.get(KEYS.qstat, null); if (c && c.m && typeof c.m === "object") qstat = c; })();
+  function logAnswer(id, ok, p) {
+    var q = Store.get(KEYS.qlog, []);
+    if (!Array.isArray(q)) q = [];
+    q.push({ q: id, ok: ok ? 1 : 0, p: p >= 0 && p <= 5 ? p : -1 });
+    if (q.length > 400) q = q.slice(-400);
+    Store.set(KEYS.qlog, q);
+  }
+  function syncQlog() {
+    if (!Online.enabled || !player || qlogBusy || qlogOff) return;
+    var q = Store.get(KEYS.qlog, []);
+    if (!Array.isArray(q) || !q.length) return;
+    var d = getDuty();
+    if (d.pend && d.pend.n) return;
+    var batch = q.slice(0, 60);
+    qlogBusy = true;
+    Online.logAnswers({ p_pid: player.id, p_items: batch }).then(function () {
+      qlogBusy = false;
+      var cur = Store.get(KEYS.qlog, []);
+      Store.set(KEYS.qlog, Array.isArray(cur) ? cur.slice(batch.length) : []);
+    }, function (err) {
+      qlogBusy = false;
+      if (!err || err.status === 404) { qlogOff = true; return; }
+      // Rejected as invalid or beyond the answers sent: drop this batch so it does not block the queue.
+      if (err.status === 400 && /bad|implausible/i.test(err.message || "")) { var cur = Store.get(KEYS.qlog, []); Store.set(KEYS.qlog, Array.isArray(cur) ? cur.slice(batch.length) : []); }
+      else qlogOff = true;
+    });
+  }
+  function loadQstat(force) {
+    if (typeof Online === "undefined" || !Online || !Online.enabled || qstatBusy) return;
+    if (!force && qstat && Date.now() - qstat.at < 2 * 3600 * 1000) return;
+    qstatBusy = true;
+    Online.qstats().then(function (rows) {
+      qstatBusy = false;
+      var m = {};
+      rows.forEach(function (r) { if (r && typeof r.qid === "string" && r.n > 0) m[r.qid] = [r.n, r.ok, Array.isArray(r.picks) ? r.picks : []]; });
+      qstat = { at: Date.now(), m: m };
+      Store.set(KEYS.qstat, qstat);
+      if (current === "home") renderToday();
+    }, function () { qstatBusy = false; });
+  }
+  function statOf(id) {
+    var r = qstat && qstat.m[id];
+    return r && r[0] >= QSTAT_MIN ? { n: r[0], ok: r[1], rate: r[1] / r[0], picks: r[2] } : null;
+  }
+  // The wrong option most people pick, if it is a real pattern (at least a fifth of answers).
+  function commonTrap(q, st) {
+    var best = -1, bn = 0;
+    (st.picks || []).forEach(function (c, i) { if (i !== q.answer && i < q.options.length && c > bn) { bn = c; best = i; } });
+    return best >= 0 && bn >= 4 && bn / st.n >= 0.2 ? { i: best, share: bn / st.n } : null;
+  }
+  function crowdHtml(cq, picked) {
+    var st = statOf(cq.src.id);
+    if (!st) return "";
+    var pct = Math.round(st.rate * 100), tr = commonTrap(cq.src, st), shown = tr && cq.order ? cq.order.indexOf(tr.i) : -1;
+    var lvl = pct < 45 ? "is-hard" : pct < 70 ? "is-mid" : "is-easy";
+    return '<div class="fb-crowd ' + lvl + '">' + icon("users", "i-sm") + '<span class="fb-crowd-txt">Cả khóa <b>' + pct + "%</b> trả lời đúng" +
+      (shown >= 0 ? (shown === picked ? " · bạn nhầm giống <b>" + Math.round(tr.share * 100) + "%</b> mọi người" : " · hay nhầm sang <b>" + LETTERS[shown] + "</b> (" + Math.round(tr.share * 100) + "%)") : "") +
+      '</span><span class="fb-crowd-bar"><i style="width:' + pct + '%"></i></span></div>';
+  }
+  // The questions the class gets wrong most in this học phần (enough answers to be fair).
+  function hardList(max) {
+    return BANK.map(function (q) { return { q: q, st: statOf(q.id) }; })
+      .filter(function (x) { return x.st && x.st.rate < 0.75; })
+      .sort(function (a, b) { return a.st.rate - b.st.rate; })
+      .slice(0, max || 20);
+  }
+
+  /* Ôn hôm nay: one tap for a short mixed session (wrong, due, then new questions from every topic),
+   * a daily goal, and how much of the bank has been seen. After 21h it becomes a shorter review before sleep. */
+  var DAY_GOAL = 30;
+  function todayPlan() {
+    var ms = masterySummary(BANK), night = new Date().getHours() >= 21 || new Date().getHours() < 3;
+    var bed = night && ms.weak + ms.due > 0, size = Math.min(bed ? 10 : 20, BANK.length);
+    var weak = Math.min(size, ms.weak), due = Math.min(size - weak, ms.due), fresh = Math.min(size - weak - due, ms.total - ms.seen);
+    return { ms: ms, bed: bed, size: size, weak: weak, due: due, fresh: fresh, more: size - weak - due - fresh };
+  }
+  function renderToday() {
+    var el = $("#todayCard");
+    if (!el) return;
+    if (!BANK.length) { el.hidden = true; $("#hardCard").hidden = true; return; }
+    el.hidden = false;
+    var pl = todayPlan(), ms = pl.ms, du = getDuty(), tn = du.td === vnDay() ? du.tn || 0 : 0;
+    var goalPct = Math.min(100, tn / DAY_GOAL * 100), met = tn >= DAY_GOAL;
+    var mins = Math.max(2, Math.round(pl.size * 25 / 60));
+    var chips = [];
+    if (pl.weak) chips.push('<span class="is-red"><b>' + pl.weak + "</b>câu sai</span>");
+    if (pl.due) chips.push('<span class="is-gold"><b>' + pl.due + "</b>đến hạn ôn</span>");
+    if (pl.fresh) chips.push('<span class="is-blue"><b>' + pl.fresh + "</b>câu mới</span>");
+    if (pl.more) chips.push("<span><b>" + pl.more + "</b>ôn củng cố</span>");
+    el.innerHTML = '<span class="today-top"><span class="mode-icon ' + (pl.bed ? "tone-blue" : "tone-green") + '">' + icon(pl.bed ? "moon" : "target") + "</span>" +
+      '<span class="today-head"><span class="today-kicker">' + (pl.bed ? "Ôn trước khi ngủ" : met ? "Đã đạt mục tiêu hôm nay" : "Ôn hôm nay") + "</span>" +
+      "<strong>" + pl.size + " câu</strong>" +
+      "<small>Khoảng " + mins + " phút · " + (pl.bed ? "ôn lại câu sai ngay trước khi ngủ giúp nhớ lâu hơn" : "trộn mọi chủ đề, ưu tiên câu hay sai") + "</small></span>" +
+      '<span class="today-goal-wrap" aria-label="Mục tiêu hôm nay: ' + tn + "/" + DAY_GOAL + ' câu"><span class="today-goal' + (met ? " is-met" : "") + '" style="--p:' + goalPct.toFixed(1) + '"><b>' + (met ? icon("check", "i-sm") : tn) + "</b><small>/" + DAY_GOAL + "</small></span>" +
+      '<span class="today-goal-lbl">' + (met ? "Đạt mục tiêu" : "câu hôm nay") + "</span></span></span>" +
+      (chips.length ? '<span class="today-chips">' + chips.join("") + "</span>" : "") +
+      '<span class="today-cov"><span class="today-bar"><i class="is-seen" style="width:' + (ms.seen / ms.total * 100).toFixed(1) + '%"></i><i style="width:' + (ms.mastered / ms.total * 100).toFixed(1) + '%"></i></span>' +
+      '<span class="today-cov-txt"><span>Đã gặp <b>' + ms.seen + "/" + ms.total + "</b> câu</span><span>Đã thuộc <b>" + ms.mastered + "</b></span></span></span>" +
+      '<span class="today-go">' + icon("arrow-right", "i-sm") + "<span>" + (met && !pl.bed ? "Ôn thêm" : "Bắt đầu ôn") + "</span></span>";
+    var hl = hardList(20), hc = $("#hardCard");
+    hc.hidden = hl.length < 5;
+    if (hl.length >= 5) {
+      var lowest = Math.round(hl[0].st.rate * 100);
+      $("#hardDesc").textContent = hl.length + " câu tỉ lệ đúng thấp nhất của cả khóa, có câu chỉ " + lowest + "% làm đúng";
+    }
+  }
+  $("#todayCard").addEventListener("click", function () {
+    var pl = todayPlan();
+    startLearn("all", pl.size);
+  });
+  $("#hardCard").addEventListener("click", function () {
+    var hl = hardList(20).map(function (x) { return x.q; });
+    if (!hl.length) return;
+    startGame("learn", shuffle(hl), { count: hl.length, shuffleOptions: true, topic: "all", keepOrder: true, learnCount: hl.length });
+  });
+
   // Session order: questions answered wrong, then those due for review, then new ones, then the rest.
   function pickLearn(pool, n) {
     var now = Date.now(), weak = [], due = [], fresh = [], rest = [];
@@ -626,6 +758,7 @@
       renderOralHome();
       $("#bankInfo").textContent = "Học phần " + md.num + " · " + oralDeck(prefs.module).length + " đề · " + oralTotal(prefs.module) + " câu vấn đáp";
     }
+    renderToday();
     renderResume();
   }
 
@@ -1078,10 +1211,13 @@
 
     // Spaced repetition record (timeouts count as wrong; skips are not recorded).
     var wasWrong = picked !== -2 && inWrongBook(cq.src.id);
-    var mrec = picked === -2 ? null : recordMastery(cq.src.id, cq.correct, cq.conf);
+    var secs = Math.max(1, Math.min(120, Math.round((Date.now() - (game.shownAt || Date.now())) / 1000)));
+    cq.slow = cq.correct && !game.cfg.timer && secs > slowLimit(cq);
+    var mrec = picked === -2 ? null : recordMastery(cq.src.id, cq.correct, cq.conf, cq.slow);
     if (picked !== -2) {
+      if (game.mode !== "trap" && !cq.again) logAnswer(cq.src.id, cq.correct, picked >= 0 && cq.order ? cq.order[picked] : -1);
       var dpts = 1 + (cq.correct ? 2 : 0) + (cq.correct && cq.conf !== "guess" && mrec && mrec.b === MASTERED_BOX ? 5 : 0);
-      var up = earnDuty(dpts, Math.max(1, Math.min(120, Math.round((Date.now() - (game.shownAt || Date.now())) / 1000))), game.streak);
+      var up = earnDuty(dpts, secs, game.streak);
       game.duty = (game.duty || 0) + dpts;
       if (up) { game.rankUp = up; setTimeout(function () { toast("Thăng cấp " + up.name + "!"); }, 400); }
     }
@@ -1247,6 +1383,7 @@
         (useDiff ? '<div class="fb-small">Phần tô xanh là chỗ khác so với phương án bạn chọn, phần gạch đỏ là chỗ sai hoặc thừa.</div>' : "") + "</div>";
     }
 
+    html += crowdHtml(cq, picked);
     if (cq.src.why || cq.src.key) {
       html += '<div class="fb-block fb-tip"><div class="fb-label">' + icon("lightbulb", "i-sm") + "Vì sao " + LETTERS[cq.answer] + " đúng</div>" + relabel(cq.src.why, cq) +
         (cq.src.key ? '<div class="fb-key-row">' + icon("bookmark", "i-xs") + "<span>" + relabel(cq.src.key, cq) + "</span></div>" : "") +
@@ -1268,7 +1405,7 @@
       html += '<div class="fb-wb">' + icon("notebook", "i-sm") + "<span><strong>Đã ghi vào Sổ câu sai</strong>Làm lại đúng một lần là câu này được gỡ khỏi sổ</span></div>";
     }
     if (mrec && game.mode === "learn") {
-      html += '<div class="fb-small">Mức nhớ' + dots(mrec.b) + " · " + (cq.correct ? (cq.conf === "guess" ? "đoán trúng, ôn lại sau 10 phút" : reviewText(mrec)) : "câu này sẽ được hỏi lại sau vài câu") + "</div>";
+      html += '<div class="fb-small">Mức nhớ' + dots(mrec.b) + " · " + (cq.correct ? (cq.conf === "guess" ? "đoán trúng, ôn lại sau 10 phút" : (cq.slow ? "nghĩ hơi lâu, cần trả lời nhanh hơn mới tính là thuộc · " : "") + reviewText(mrec)) : "câu này sẽ được hỏi lại sau vài câu") + "</div>";
     }
     return html;
   }
@@ -1736,6 +1873,12 @@
         return list;
       });
     }
+    function qstats() {
+      return req("/rest/v1/qstat?select=qid,n,ok,picks&limit=3000").then(function (rows) { return Array.isArray(rows) ? rows : []; });
+    }
+    function logAnswers(e) {
+      return req("/rest/v1/rpc/log_answers", { method: "POST", body: JSON.stringify(e) });
+    }
     function setStreak(e) {
       return req("/rest/v1/rpc/set_streak", { method: "POST", body: JSON.stringify(e) }).then(function (r) { delete cache.streak; return r || {}; });
     }
@@ -1746,7 +1889,7 @@
       if (!enabled) return Promise.reject(new Error("offline"));
       return req("/rest/v1/rpc/submit_report", { method: "POST", body: JSON.stringify(r) });
     }
-    return { enabled: enabled, board: board, dutyBoard: dutyBoard, streakBoard: streakBoard, setStreak: setStreak, addXp: addXp, submit: submit, flush: flush, report: report, cached: function (m) { return cache[m]; } };
+    return { enabled: enabled, board: board, dutyBoard: dutyBoard, streakBoard: streakBoard, setStreak: setStreak, qstats: qstats, logAnswers: logAnswers, addXp: addXp, submit: submit, flush: flush, report: report, cached: function (m) { return cache[m]; } };
   })();
 
   var dutyBusy = false, dutyNext = 0, streakBusy = false, streakOff = false;
@@ -1770,7 +1913,7 @@
   function flushDuty() {
     if (!Online.enabled || !player || dutyBusy || Date.now() < dutyNext) return;
     var d = getDuty(), pd = d.pend;
-    if (!pd || !pd.n) { syncStreak(); return; }
+    if (!pd || !pd.n) { syncStreak(); syncQlog(); return; }
     var sent = { xp: pd.xp, n: pd.n, dur: pd.dur };
     dutyBusy = true;
     Online.addXp({ p_pid: player.id, p_name: player.name, p_xp: sent.xp, p_answered: sent.n, p_dur: sent.dur }).then(function () {
@@ -1779,6 +1922,7 @@
       if (cur.pend) { cur.pend.xp -= sent.xp; cur.pend.n -= sent.n; cur.pend.dur -= sent.dur; if (cur.pend.n <= 0) cur.pend = null; }
       Store.set(KEYS.duty, cur);
       syncStreak();
+      setTimeout(syncQlog, 5500);
     }, function (err) {
       dutyBusy = false;
       dutyNext = Date.now() + 15000;
