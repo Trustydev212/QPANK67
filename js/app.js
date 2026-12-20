@@ -591,7 +591,7 @@
     var tier = game.streak >= 2 ? tierOf(game.streak) : 0;
     if (combo.getAttribute("data-tier") !== String(tier)) {
       combo.setAttribute("data-tier", String(tier));
-      $("#comboFlame").innerHTML = flameSvg(tier === 3);
+      $("#comboFlame").innerHTML = flameImg(tier);
     }
     combo.className = "hud-item hud-combo" + (tier ? " t" + tier : "") + (combo.classList.contains("is-out") ? " is-out" : "");
     if (!combo.classList.contains("is-out")) {
@@ -964,16 +964,12 @@
     beep("power");
     setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 1500);
   }
-  // 2.5D flame: three layered, separately flickering tongues with a glossy highlight.
-  function flameSvg(blue) {
-    var p = blue ? "fxB" : "fxR";
-    return '<svg viewBox="0 0 64 80" aria-hidden="true">' +
-      '<ellipse class="fb-glow" cx="32" cy="76" rx="20" ry="4" fill="' + (blue ? "#38bdf8" : "#ff7a18") + '"/>' +
-      '<path class="fo" fill="url(#' + p + 'o)" d="M32 2C36 16 52 24 54 44C56 62 46 78 32 78C18 78 8 66 10 50C11 40 18 34 20 24C24 32 26 36 30 38C28 26 28 14 32 2Z"/>' +
-      '<path class="fm" fill="url(#' + p + 'm)" d="M33 22C36 32 46 40 46 54C46 68 40 76 32 76C24 76 18 69 18 58C18 50 23 45 25 38C28 44 30 46 32 47C30 38 30 30 33 22Z"/>' +
-      '<path class="fc" fill="url(#' + p + 'c)" d="M32 46C35 52 40 56 40 64C40 71 36 76 32 76C28 76 24 72 24 66C24 60 29 56 32 46Z"/>' +
-      '<path class="fh" fill="#fff" opacity=".35" d="M22 44C21 36 25 31 27 27C27 33 25 38 26 44C25.5 47 22.5 47 22 44Z"/></svg>';
+  // Animated flame art per streak tier: 1 small orange, 2 fierce orange, 3 blue.
+  function flameImg(tier) {
+    return '<img src="assets/fire-' + (tier || 1) + '.webp" alt="" decoding="async" draggable="false">';
   }
+  // Warm the image cache so the first streak shows instantly.
+  [1, 2, 3].forEach(function (t) { var im = new Image(); im.src = "assets/fire-" + t + ".webp"; });
   function tierOf(n) { return n >= 10 ? 3 : n >= 5 ? 2 : 1; }
   var STREAK_WORDS = { 3: "Khởi động!", 5: "Đang nóng!", 10: "Bùng cháy!", 15: "Không thể cản!", 20: "Huyền thoại!" };
   function streakPop(n) {
@@ -987,7 +983,7 @@
     for (var i = 0; i < 10; i++) {
       embers += '<i class="ember" style="--x:' + Math.round(Math.random() * 160 - 80) + "px;--d:" + (Math.random() * 0.5).toFixed(2) + "s;--s:" + (3 + Math.round(Math.random() * 4)) + 'px"></i>';
     }
-    el.innerHTML = '<span class="fx-pop-glow"></span><span class="fx-flame fx-big">' + flameSvg(tier === 3) + "</span>" +
+    el.innerHTML = '<span class="fx-pop-glow"></span><span class="fx-flame fx-big">' + flameImg(tier) + "</span>" +
       '<span class="fx-pop-txt"><b>' + n + "</b><span>câu đúng liên tiếp</span><em>" + (STREAK_WORDS[n] || "Rực lửa!") + "</em></span>" + embers;
     s.appendChild(el);
     beep("power");

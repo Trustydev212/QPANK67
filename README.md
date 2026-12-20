@@ -6,7 +6,7 @@
 - **Học thông minh**: lặp lại ngắt quãng (10 phút → 1 → 3 → 7 → 21 ngày). Ưu tiên câu hay sai, câu đến hạn ôn; câu sai được hỏi lại trong buổi học. Đúng 3 lần liên tiếp là "đã thuộc". Câu đang sai nằm trong **Sổ câu sai**; làm lại đúng một lần là được gỡ khỏi sổ.
   Trước khi chọn, người học báo **Chắc chắn** hay **Đoán thử**: đoán trúng chưa tính là thuộc, chắc chắn mà sai được đánh dấu "Chắc mà sai" và hỏi lại sớm.
 - **Soi bẫy**: mỗi câu chỉ còn 2 phương án, gồm đáp án đúng và phương án nhiễu giống nó nhất (tự tính bằng độ trùng chữ). Chọn xong hiện ngay chữ khác nhau; trả lời đúng thì tự sang câu sau.
-- **Hiệu ứng chuỗi**: ngọn lửa 2.5D vẽ bằng SVG, 3 cấp (cam, cam rực, lửa xanh từ 10 câu). Prompt tạo asset lửa động và linh vật: [docs/asset-prompts.md](docs/asset-prompts.md).
+- **Hiệu ứng chuỗi**: ảnh lửa động 2.5D (assets/fire-1/2/3.webp, nền trong suốt), 3 cấp: cam từ 2 câu, cam rực từ 5 câu, lửa xanh từ 10 câu. Prompt tạo asset lửa động và linh vật: [docs/asset-prompts.md](docs/asset-prompts.md).
 - **Luyện tập**: chọn chủ đề và số câu, không tính giờ, có đáp án đúng sau mỗi câu.
 - **Thi thử**: 30 câu ngẫu nhiên, 30 giây/câu, trả lời nhanh và liên tiếp đúng được thưởng điểm. Có xếp hạng.
 - **Sinh tồn**: 3 mạng, 20 giây/câu, có vật phẩm x2 Điểm, 50:50, +10 giây, Khiên, Bỏ qua. Có xếp hạng.
