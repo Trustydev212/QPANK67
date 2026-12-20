@@ -131,6 +131,19 @@
       </header>
 
       <main class="scroll">
+        <div class="card resume" id="resumeCard" hidden>
+          <span class="mode-icon tone-green"><svg class="i"><use href="#i-rotate"/></svg></span>
+          <div class="resume-body">
+            <span class="resume-kicker">Đang làm dở</span>
+            <strong class="resume-title" id="resumeTitle"></strong>
+            <span class="resume-bar"><i id="resumeFill"></i></span>
+            <span class="resume-meta" id="resumeMeta"></span>
+          </div>
+          <div class="resume-actions">
+            <button class="btn btn-primary resume-go" id="resumeBtn" type="button"><span>Làm tiếp</span><svg class="i"><use href="#i-arrow-right"/></svg></button>
+            <button class="btn-text resume-drop" id="resumeDrop" type="button">Bỏ bộ này</button>
+          </div>
+        </div>
         <button class="card hp-switch" id="hpSwitch" type="button" aria-label="Đổi học phần">
           <span class="hp-num" id="hpNum">I</span>
           <span class="hp-body"><span class="hp-kicker" id="hpKicker">Học phần I</span><span class="hp-name" id="hpName"></span></span>

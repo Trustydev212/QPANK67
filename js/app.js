@@ -21,7 +21,7 @@
     { id: "skip", label: "Bỏ qua", icon: "skip", color: "var(--red)", uses: 1 }
   ];
   var LB_MAX = 50;
-  var KEYS = { player: "qpan.player", settings: "qpan.settings", lb: "qpan.lb.", stats: "qpan.stats", prefs: "qpan.prefs", mastery: "qpan.mastery" };
+  var KEYS = { player: "qpan.player", settings: "qpan.settings", lb: "qpan.lb.", stats: "qpan.stats", prefs: "qpan.prefs", mastery: "qpan.mastery", run: "qpan.run" };
   var LETTERS = "ABCDEF";
   // Học phần (TT 05/2020/TT-BGDĐT). A module is available as soon as its question file is loaded.
   var MODULES = [
@@ -529,6 +529,7 @@
     $("#hpNum").textContent = md.num;
     $("#hpKicker").textContent = "Học phần " + md.num + " · " + md.kind;
     $("#hpName").textContent = md.name;
+    renderResume();
   }
 
   $$("[data-mode]").forEach(function (b) {
@@ -638,22 +639,133 @@
     opts = opts || {};
     var cfg = MODES[mode];
     var count = Math.min(opts.count || cfg.count || pool.length, pool.length);
+    var saved = loadRun(), replaceOk = opts.replaceOk;
+    delete opts.replaceOk;
+    if (saved && SAVE_MODES[mode] && count > SAVE_MIN && !replaceOk) {
+      openModal({
+        icon: "alert", tone: "gold", title: "Bạn đang làm dở một bộ",
+        body: "<p>" + esc(runLabel(saved)) + ", đã tới câu " + Math.min(saved.i + 1, saved.qs.length) + "/" + saved.qs.length + ". Bắt đầu bộ mới sẽ thay thế tiến độ này.</p>",
+        actions: [
+          { label: "Làm tiếp bộ cũ", cls: "btn-primary", onClick: resumeRun },
+          { label: "Bắt đầu bộ mới", cls: "btn-ghost", onClick: function () { opts.replaceOk = true; startGame(mode, pool, opts); } }
+        ]
+      });
+      return;
+    }
+    clearTimeout(saveSoon);
     var shuffleOptions = opts.shuffleOptions !== false;
     var qs = (opts.keepOrder ? pool.slice() : shuffle(pool)).slice(0, count).map(function (q) { return prepareQuestion(q, shuffleOptions, mode); });
-    game = {
+    beginGame({
       mode: mode, cfg: cfg, qs: qs, i: 0, score: 0, streak: 0, bestStreak: 0,
       lives: cfg.lives, locked: false, deadline: 0, limit: cfg.timer, startedAt: Date.now(),
       boost: false, shield: false, opts: opts, finished: false, conf: "sure",
       masteredBefore: mode === "learn" ? masterySummary(topicPool(opts.topic || "all")).mastered : 0,
       ranked: !!cfg.ranked && prefs.module === "hp1",
+      size0: qs.length, module: prefs.module,
       pu: {}
-    };
+    });
+  }
+
+  /* ------------------------------------------------------------------
+   * Save and resume long runs (Luyện tập, Học thông minh, Soi bẫy with more than SAVE_MIN questions).
+   * Thi thử and Sinh tồn are timed and ranked, so they are never saved.
+   * ------------------------------------------------------------------ */
+  var SAVE_MODES = { practice: 1, learn: 1, trap: 1 }, SAVE_MIN = 20, saveSoon = 0;
+  function canSave(g) { return !!(g && !g.finished && SAVE_MODES[g.mode] && g.size0 > SAVE_MIN); }
+  function loadRun() {
+    var r = Store.get(KEYS.run, null);
+    return r && r.v === 1 && r.qs && r.qs.length && MODES[r.mode] ? r : null;
+  }
+  function clearRun() { Store.set(KEYS.run, null); }
+  function saveRun() {
+    if (!canSave(game)) return;
+    var idx = game.locked ? game.i + 1 : game.i;
+    if (idx >= game.qs.length) { clearRun(); return; }
+    Store.set(KEYS.run, {
+      v: 1, mode: game.mode, module: game.module, opts: game.opts, i: idx, score: game.score, streak: game.streak,
+      bestStreak: game.bestStreak, cleared: game.cleared || 0, startedAt: game.startedAt, size0: game.size0,
+      masteredBefore: game.masteredBefore, savedAt: Date.now(),
+      qs: game.qs.map(function (q) {
+        var o = {};
+        for (var k in q) if (k !== "src" && k !== "options" && k !== "answer") o[k] = q[k];
+        o.id = q.src.id;
+        return o;
+      })
+    });
+  }
+  function runLabel(r) {
+    var t = r.opts && r.opts.topic && TOPIC_MAP[r.opts.topic];
+    return MODES[r.mode].label + " · " + (r.opts && r.opts.fromWrong ? "Sổ câu sai" : t ? t.short : "Tất cả chủ đề");
+  }
+  function agoText(ts) {
+    var m = Math.round((Date.now() - ts) / 60000);
+    if (m < 1) return "vừa xong";
+    if (m < 60) return m + " phút trước";
+    var h = Math.round(m / 60);
+    if (h < 24) return h + " giờ trước";
+    return Math.round(h / 24) + " ngày trước";
+  }
+  function resumeRun() {
+    var r = loadRun();
+    if (!r) { renderHome(); return; }
+    var byId = {};
+    ALL_BANK.forEach(function (q) { byId[q.id] = q; });
+    var ok = true;
+    var qs = r.qs.map(function (s) {
+      var src = byId[s.id];
+      if (!src || !s.order || s.order.length !== src.options.length) { ok = false; return null; }
+      var q = { src: src, options: s.order.map(function (i) { return src.options[i]; }), answer: s.order.indexOf(src.answer) };
+      for (var k in s) if (k !== "id") q[k] = s[k];
+      return q;
+    });
+    if (!ok || r.i >= qs.length) { clearRun(); toast("Bộ câu hỏi đã được cập nhật nên không thể làm tiếp. Hãy bắt đầu bộ mới."); renderHome(); return; }
+    if (r.module && r.module !== prefs.module && moduleCount(r.module)) setModule(r.module);
+    var cfg = MODES[r.mode];
+    beginGame({
+      mode: r.mode, cfg: cfg, qs: qs, i: r.i, score: r.score, streak: r.streak, bestStreak: r.bestStreak,
+      lives: cfg.lives, locked: false, deadline: 0, limit: cfg.timer, startedAt: r.startedAt,
+      boost: false, shield: false, opts: r.opts || {}, finished: false, conf: "sure", cleared: r.cleared,
+      masteredBefore: r.masteredBefore || 0, ranked: false, size0: r.size0 || qs.length, module: r.module || prefs.module,
+      pu: {}
+    });
+    toast("Tiếp tục từ câu " + (r.i + 1) + "/" + qs.length);
+  }
+  function renderResume() {
+    var r = loadRun(), card = $("#resumeCard");
+    card.hidden = !r;
+    if (!r) return;
+    var done = Math.min(r.i, r.qs.length);
+    $("#resumeTitle").textContent = runLabel(r);
+    $("#resumeFill").style.width = (done / r.qs.length * 100) + "%";
+    var md = r.module && r.module !== prefs.module ? " · Học phần " + moduleOf(r.module).num : "";
+    $("#resumeMeta").textContent = "Đã làm " + done + "/" + r.qs.length + " câu · " + agoText(r.savedAt) + md;
+  }
+  $("#resumeBtn").addEventListener("click", resumeRun);
+  $("#resumeDrop").addEventListener("click", function () {
+    var r = loadRun(); if (!r) return;
+    openModal({
+      icon: "trash", tone: "red", title: "Bỏ bộ đang làm dở?",
+      body: "<p>" + esc(runLabel(r)) + " sẽ không làm tiếp được nữa. Kết quả từng câu đã ghi vào Học thông minh và Sổ câu sai vẫn được giữ.</p>",
+      actions: [
+        { label: "Giữ lại", cls: "btn-primary" },
+        { label: "Bỏ bộ này", cls: "btn-ghost", onClick: function () { clearRun(); renderResume(); } }
+      ]
+    });
+  });
+  // Closing the tab or switching apps keeps the latest position.
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden" && current === "quiz") saveRun(); });
+  window.addEventListener("pagehide", function () { if (current === "quiz") saveRun(); });
+
+  function beginGame(g) {
+    game = g;
+    var cfg = g.cfg;
     POWERUPS.forEach(function (p) { game.pu[p.id] = cfg.powerups ? p.uses : 0; });
+    if (canSave(game)) saveRun();
 
     $("#hudLives").hidden = !cfg.lives;
     $("#timer").hidden = !cfg.timer;
     $("#powerups").hidden = !cfg.powerups;
-    $("#progress").setAttribute("aria-valuemax", String(qs.length));
+    $("#progress").setAttribute("aria-valuemax", String(g.qs.length));
     show("quiz");
     renderQuestion();
   }
@@ -868,6 +980,7 @@
     else flashBad();
     renderHud();
     if (gained) floatPoints("+" + fmt(gained));
+    saveRun();
     if (cq.correct && STREAK_WORDS[game.streak]) { beep("power"); buzz([20, 30, 20]); }
 
     var ex = $("#explain");
@@ -1152,6 +1265,19 @@
     var wasRunning = !!timerId;
     var left = wasRunning ? remaining() : 0;
     stopTimer();
+    if (canSave(game)) {
+      var at = Math.min((game.locked ? game.i + 1 : game.i) + 1, game.qs.length);
+      openModal({
+        icon: "rotate", tone: "green", title: "Tạm dừng bài làm?",
+        body: "<p>Tiến độ được lưu tới câu " + at + "/" + game.qs.length + ". Lần sau bấm <strong>Làm tiếp</strong> ở trang chủ để học tiếp đúng chỗ này.</p>",
+        actions: [
+          { label: "Tiếp tục làm bài", cls: "btn-primary", onClick: resume },
+          { label: "Lưu và thoát", cls: "btn-ghost", onClick: function () { saveRun(); game = null; show("home"); } }
+        ],
+        onDismiss: resume
+      });
+      return;
+    }
     openModal({
       icon: "alert", tone: "red", title: "Dừng bài làm?",
       body: "<p>Tiến độ lượt này sẽ không được lưu" + (game.ranked ? " và không lên bảng xếp hạng" : "") + ".</p>",
@@ -1186,6 +1312,7 @@
    * ------------------------------------------------------------------ */
   function finish() {
     stopTimer();
+    if (canSave(game)) clearRun();
     game.finished = true;
     var answered = game.qs.filter(function (q) { return q.picked !== null; });
     var correct = answered.filter(function (q) { return q.correct; }).length;

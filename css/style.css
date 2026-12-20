@@ -1075,3 +1075,17 @@ details[open] > summary .g-chev, details[open] > summary .qhint-chev { transform
 .qhint summary > .i:first-child { flex: none; }
 .qhint-type { margin-left: auto; font-weight: 600; color: var(--text-3); font-size: 12px; text-align: right; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .qhint p { margin: 0; padding: 0 12px 10px; font-size: 13.5px; line-height: 1.55; color: var(--text-2); text-wrap: pretty; }
+
+/* ---------- Đang làm dở (resume a long run) ---------- */
+.resume { display: grid; grid-template-columns: auto 1fr; gap: 10px 12px; align-items: center; padding: 14px; margin-bottom: 12px; border: 1.5px solid color-mix(in srgb, var(--brand) 45%, var(--line)); }
+.resume .mode-icon { width: 40px; height: 40px; border-radius: 12px; align-self: start; }
+.resume-body { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.resume-kicker { font-size: 11.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--brand); }
+.resume-title { font-size: 15px; line-height: 1.35; }
+.resume-bar { display: block; height: 6px; border-radius: 99px; background: var(--surface-2); overflow: hidden; margin: 2px 0; }
+.resume-bar i { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--brand); }
+.resume-meta { font-size: 12.5px; color: var(--text-3); }
+.resume-actions { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; }
+.resume-go { flex: 1; min-height: 44px; }
+.resume-drop { flex: none; min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: transparent; color: var(--text-3); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.resume-drop:active { background: var(--surface-2); }
