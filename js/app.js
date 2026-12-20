@@ -35,6 +35,8 @@
    * Helpers
    * ------------------------------------------------------------------ */
   var $ = function (sel, root) { return (root || document).querySelector(sel); };
+  // Binds only if the element exists, so one missing element (e.g. a page cached from an older release) cannot stop the rest of the app.
+  function on(sel, ev, fn, opt) { var el = typeof sel === "string" ? $(sel) : sel; if (el) el.addEventListener(ev, fn, opt); }
   var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
 
   function esc(s) {
@@ -264,7 +266,7 @@
     if (!byAction && cb) cb();
     if (lastFocus && lastFocus.focus) { try { lastFocus.focus(); } catch (e) { /* ignore */ } }
   }
-  $("#modal").addEventListener("click", function (e) {
+  on("#modal", "click", function (e) {
     if (e.target.hasAttribute("data-close") && this.dataset.dismissible !== "0") closeModal(false);
   });
 
@@ -309,7 +311,7 @@
   }
   bindNameField($("#nameInput"), $("#nameHint"));
 
-  $("#nameForm").addEventListener("submit", function (e) {
+  on("#nameForm", "submit", function (e) {
     e.preventDefault();
     var input = $("#nameInput");
     var name = normalizeName(input.value);
@@ -351,7 +353,7 @@
     inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); $("#modalActions .btn-primary").click(); } });
     inp.addEventListener("input", function () { inp.classList.remove("is-invalid"); $("#renameHint").classList.remove("is-error"); });
   }
-  $("#profileBtn").addEventListener("click", editName);
+  on("#profileBtn", "click", editName);
 
   function openSettings() {
     function row(id, ic, label, on) {
@@ -377,8 +379,8 @@
         { label: "Xong", cls: "btn-primary" }
       ]
     });
-    $("#setSound").addEventListener("change", function () { settings.sound = this.checked; Store.set(KEYS.settings, settings); if (settings.sound) beep("ok"); });
-    $("#setVibrate").addEventListener("change", function () { settings.vibrate = this.checked; Store.set(KEYS.settings, settings); buzz(30); });
+    on("#setSound", "change", function () { settings.sound = this.checked; Store.set(KEYS.settings, settings); if (settings.sound) beep("ok"); });
+    on("#setVibrate", "change", function () { settings.vibrate = this.checked; Store.set(KEYS.settings, settings); buzz(30); });
     $$("#themeSeg button").forEach(function (b) {
       b.addEventListener("click", function () {
         settings.theme = b.getAttribute("data-theme");
@@ -396,7 +398,7 @@
     $$("#fxSeg button").forEach(function (x) { x.classList.toggle("is-active", x === b); });
     applyFx();
   });
-  $("#settingsBtn").addEventListener("click", openSettings);
+  on("#settingsBtn", "click", openSettings);
 
   function openModules() {
     var rows = MODULES.map(function (m) {
@@ -419,7 +421,7 @@
       });
     });
   }
-  $("#hpSwitch").addEventListener("click", openModules);
+  on("#hpSwitch", "click", openModules);
 
   function confirmReset() {
     openModal({
@@ -694,7 +696,7 @@
       ].concat(ed ? [{ label: "Xoá ngày thi", cls: "btn-ghost", onClick: function () { delete prefs.examDates[prefs.module]; Store.set(KEYS.prefs, prefs); renderHome(); } }] : [])
     });
   }
-  $("#predictCard").addEventListener("click", openExamDate);
+  on("#predictCard", "click", openExamDate);
 
   function todayPlan() {
     var ms = masterySummary(BANK), night = new Date().getHours() >= 21 || new Date().getHours() < 3;
@@ -732,11 +734,11 @@
       $("#hardDesc").textContent = hl.length + " câu tỉ lệ đúng thấp nhất của cả khóa, có câu chỉ " + lowest + "% làm đúng";
     }
   }
-  $("#todayCard").addEventListener("click", function () {
+  on("#todayCard", "click", function () {
     var pl = todayPlan();
     startLearn("all", pl.size);
   });
-  $("#hardCard").addEventListener("click", function () {
+  on("#hardCard", "click", function () {
     var hl = hardList(20).map(function (x) { return x.q; });
     if (!hl.length) return;
     startGame("learn", shuffle(hl), { count: hl.length, shuffleOptions: true, topic: "all", keepOrder: true, learnCount: hl.length });
@@ -841,8 +843,8 @@
       else startGame(m, BANK);
     });
   });
-  $("#openLeaderboard").addEventListener("click", function () { openLeaderboard("exam", "home"); });
-  $("#dutyCard").addEventListener("click", function () { openLeaderboard("duty", "home"); });
+  on("#openLeaderboard", "click", function () { openLeaderboard("exam", "home"); });
+  on("#dutyCard", "click", function () { openLeaderboard("duty", "home"); });
 
   /* ------------------------------------------------------------------
    * Practice setup
@@ -891,7 +893,7 @@
     $("#startLabel").textContent = (trapMode ? "Bắt đầu soi · " : learn ? "Bắt đầu học · " : "Bắt đầu · ") + (prefs[key] || max) + " câu";
     $("#shuffleToggle").checked = !!prefs.shuffle;
   }
-  $("#shuffleToggle").addEventListener("change", function () { prefs.shuffle = this.checked; Store.set(KEYS.prefs, prefs); });
+  on("#shuffleToggle", "change", function () { prefs.shuffle = this.checked; Store.set(KEYS.prefs, prefs); });
   function startLearn(topic, count) {
     var pool = topicPool(topic);
     if (!pool.length) { toast("Chủ đề này chưa có câu hỏi."); return; }
@@ -904,7 +906,7 @@
     var picked = pickLearn(pool, count || pool.length);
     startGame("trap", picked, { count: picked.length, shuffleOptions: true, topic: topic, keepOrder: true, trapCount: count });
   }
-  $("#startPractice").addEventListener("click", function () {
+  on("#startPractice", "click", function () {
     if (setupMode === "learn") return startLearn(prefs.topic, prefs.learnCount);
     if (setupMode === "trap") return startTrap(prefs.topic, prefs.trapCount);
     var pool = topicPool(prefs.topic);
@@ -1068,8 +1070,8 @@
     var md = r.module && r.module !== prefs.module ? " · Học phần " + moduleOf(r.module).num : "";
     $("#resumeMeta").textContent = "Đã làm " + done + "/" + r.qs.length + " câu · " + agoText(r.savedAt) + md;
   }
-  $("#resumeBtn").addEventListener("click", function () { resumeRun(); });
-  $("#resumeDrop").addEventListener("click", function () {
+  on("#resumeBtn", "click", function () { resumeRun(); });
+  on("#resumeDrop", "click", function () {
     var r = loadRun(); if (!r) return;
     openModal({
       icon: "trash", tone: "red", title: "Bỏ bộ đang làm dở?",
@@ -1192,11 +1194,11 @@
   });
   var autoNext = 0;
   function cancelAuto() { if (autoNext) { clearTimeout(autoNext); autoNext = 0; $("#nextBtn").classList.remove("is-auto"); } }
-  $("#quizBody").addEventListener("pointerdown", function (e) { if (!e.target.closest("#nextBtn")) cancelAuto(); });
-  $("#quizBody").addEventListener("touchmove", cancelAuto, { passive: true });
-  $("#quizBody").addEventListener("wheel", cancelAuto, { passive: true });
+  on("#quizBody", "pointerdown", function (e) { if (!e.target.closest("#nextBtn")) cancelAuto(); });
+  on("#quizBody", "touchmove", cancelAuto, { passive: true });
+  on("#quizBody", "wheel", cancelAuto, { passive: true });
 
-  $("#options").addEventListener("click", function (e) {
+  on("#options", "click", function (e) {
     var btn = e.target.closest(".opt");
     if (!btn || btn.disabled || !game || game.locked) return;
     answer(+btn.getAttribute("data-i"));
@@ -1565,10 +1567,10 @@
     game.i++;
     renderQuestion();
   }
-  $("#nextBtn").addEventListener("click", next);
+  on("#nextBtn", "click", next);
 
   /* Power-ups */
-  $("#powerups").addEventListener("click", function (e) {
+  on("#powerups", "click", function (e) {
     var b = e.target.closest(".pu");
     if (!b || b.disabled || !game || game.locked) return;
     var id = b.getAttribute("data-pu");
@@ -1654,8 +1656,8 @@
       }
     }
   }
-  $("#quitBtn").addEventListener("click", confirmQuit);
-  $("#reportBtn").addEventListener("click", function () {
+  on("#quitBtn", "click", confirmQuit);
+  on("#reportBtn", "click", function () {
     if (!game) return;
     var cq = game.qs[game.i];
     var wasRunning = !!timerId && !game.locked;
@@ -1804,7 +1806,7 @@
     });
   }
 
-  $("#againBtn").addEventListener("click", function () {
+  on("#againBtn", "click", function () {
     if (!lastResult) return show("home");
     if (lastResult.opts.fromWrong) return startWrongQuiz();
     if (lastResult.mode === "trap") return startTrap(lastResult.opts.topic || "all", lastResult.opts.trapCount);
@@ -1814,7 +1816,7 @@
       startGame("practice", pool, lastResult.opts);
     } else startGame(lastResult.mode, BANK);
   });
-  $("#resultLbBtn").addEventListener("click", function () { openLeaderboard(lastResult ? lastResult.mode : "exam", "result"); });
+  on("#resultLbBtn", "click", function () { openLeaderboard(lastResult ? lastResult.mode : "exam", "result"); });
 
   /* Review */
   var reviewFilter = "wrong";
@@ -1845,7 +1847,7 @@
       return html + "</article>";
     }).join("");
   }
-  $("#reviewBtn").addEventListener("click", function () { renderReview(); show("review"); });
+  on("#reviewBtn", "click", function () { renderReview(); show("review"); });
   $$("#reviewFilter button").forEach(function (b) {
     b.addEventListener("click", function () { reviewFilter = b.getAttribute("data-filter"); renderReview(); $("#reviewList").scrollTop = 0; });
   });
@@ -2028,11 +2030,11 @@
     renderLeaderboard();
     show("leaderboard");
   }
-  $("#lbBack").addEventListener("click", function () { show(lbFrom); });
+  on("#lbBack", "click", function () { show(lbFrom); });
   $$("#lbTabs button").forEach(function (b) {
     b.addEventListener("click", function () { lbTab = b.getAttribute("data-lb"); renderLeaderboard(); });
   });
-  $("#lbClear").addEventListener("click", function () {
+  on("#lbClear", "click", function () {
     openModal({
       icon: "trash", tone: "red", title: "Xoá bảng " + MODES[lbTab].label + "?",
       body: "<p>Toàn bộ thứ hạng của chế độ này trên máy sẽ bị xoá.</p>",
@@ -2072,7 +2074,7 @@
         if (seq !== lbSeq) return;
         $("#lbList").innerHTML = '<div class="empty"><span class="mode-icon tone-red">' + icon("alert") + "</span><h3>Không tải được bảng chung</h3><p>Kiểm tra kết nối mạng rồi thử lại.</p>" +
           '<button type="button" class="btn btn-primary" id="lbRetry">' + icon("rotate") + "<span>Thử lại</span></button></div>";
-        $("#lbRetry").addEventListener("click", renderLeaderboard);
+        on("#lbRetry", "click", renderLeaderboard);
       });
       return;
     }
@@ -2177,7 +2179,7 @@
     if (!list.length) {
       $("#lbList").innerHTML = '<div class="empty"><span class="mode-icon tone-gold">' + icon("trophy") + "</span><h3>Chưa có ai trên bảng</h3><p>Hoàn thành một lượt " + MODES[lbTab].label + " để ghi danh.</p>" +
         '<button type="button" class="btn btn-primary" id="lbPlay">' + icon("arrow-right") + "<span>Chơi " + MODES[lbTab].label + "</span></button></div>";
-      $("#lbPlay").addEventListener("click", function () { startGame(lbTab, BANK); });
+      on("#lbPlay", "click", function () { startGame(lbTab, BANK); });
       return;
     }
     var me = player && player.id;
@@ -2255,7 +2257,7 @@
           (q.key ? '<span class="rv-key">' + esc(q.key) + "</span>" : "") + "</article>";
       }).join("");
   }
-  $("#openWrong").addEventListener("click", function () { renderWrongBook(); show("wrongbook"); });
+  on("#openWrong", "click", function () { renderWrongBook(); show("wrongbook"); });
 
   /* ------------------------------------------------------------------
    * Cẩm nang học (js/guide.js): cách học, khung nhớ từng chủ đề, bảng số liệu
@@ -2311,7 +2313,7 @@
     var t = TOPIC_MAP[x.topic];
     return '<div class="g-num"><span class="g-num-v">' + esc(x.v) + '</span><span class="g-num-d">' + esc(x.d) + (t ? '<em>' + esc(t.short) + "</em>" : "") + "</span></div>";
   }
-  $("#openGuide").addEventListener("click", function () { renderGuide(); show("guide"); });
+  on("#openGuide", "click", function () { renderGuide(); show("guide"); });
 
   /* ------------------------------------------------------------------
    * Ôn vấn đáp (oral exam): answer aloud first, then open the model answer and rate yourself.
@@ -2402,7 +2404,7 @@
     $("#oralRate").hidden = !oral.shown;
     var sc = $('[data-screen="oral"] .scroll'); if (sc) sc.scrollTop = 0;
   }
-  $("#oralReveal").addEventListener("click", function () { if (!oral) return; oral.shown = true; renderOral(); });
+  on("#oralReveal", "click", function () { if (!oral) return; oral.shown = true; renderOral(); });
   function rateOral(ok) {
     if (!oral) return;
     var x = oral.queue[oral.i], st = oralGet(), k = oralKey(oral.m, x.de, x.it.cau), prev = st[k];
@@ -2420,13 +2422,13 @@
       toast("Xong " + n + " câu vấn đáp. Tiếp tục giữ phong độ!");
     }
   }
-  $("#oralYes").addEventListener("click", function () { rateOral(true); });
-  $("#oralNo").addEventListener("click", function () { rateOral(false); });
-  $("#guideSeg").addEventListener("click", function (e) {
+  on("#oralYes", "click", function () { rateOral(true); });
+  on("#oralNo", "click", function () { rateOral(false); });
+  on("#guideSeg", "click", function (e) {
     var b = e.target.closest("button"); if (!b) return;
     guideTab = b.getAttribute("data-gtab"); renderGuide(); $("#guideBody").scrollTop = 0;
   });
-  $("#guideBody").addEventListener("toggle", function (e) {
+  on("#guideBody", "toggle", function (e) {
     var d = e.target;
     if (!d.classList || !d.classList.contains("g-topic")) return;
     if (d.open) {
@@ -2435,7 +2437,7 @@
       setTimeout(function () { d.scrollIntoView({ block: "start", behavior: "smooth" }); }, 30);
     } else if (guideOpen === d.getAttribute("data-topic")) guideOpen = null;
   }, true);
-  $("#guideBody").addEventListener("click", function (e) {
+  on("#guideBody", "click", function (e) {
     var b = e.target.closest("[data-learn]"); if (!b) return;
     prefs.topic = b.getAttribute("data-learn"); Store.set(KEYS.prefs, prefs);
     setupMode = "learn"; renderSetup(); show("setup");
@@ -2445,8 +2447,8 @@
     if (!list.length) { renderWrongBook(); show("wrongbook"); return; }
     startGame("learn", list, { count: list.length, shuffleOptions: true, topic: "all", keepOrder: true, learnCount: list.length, fromWrong: true });
   }
-  $("#wbQuiz").addEventListener("click", startWrongQuiz);
-  $("#wbTrap").addEventListener("click", function () {
+  on("#wbQuiz", "click", startWrongQuiz);
+  on("#wbTrap", "click", function () {
     var list = wrongList().slice(0, 20);
     if (list.length) startGame("trap", list, { count: list.length, shuffleOptions: true, topic: "all", keepOrder: true, fromWrong: true });
   });
@@ -2479,7 +2481,7 @@
       openGreeting();
     }, 600);
   }
-  $("#greetLink").addEventListener("click", openGreeting);
+  on("#greetLink", "click", openGreeting);
   /* Chúc mừng khi thuộc hết một học phần: once per học phần, from the home or result screen. */
   function moduleBank(id) { return ALL_BANK.filter(function (q) { return TOPIC_MAP[q.topic].module === id; }); }
   function moduleProgress(id) {
