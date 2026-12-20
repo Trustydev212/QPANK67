@@ -117,7 +117,8 @@
       var fixed = opts.some(function (o) { return /^(cả|tất cả)\s/i.test(o); });
       var ex = (window.QPAN_EXPLAIN || {})[q.id] || {};
       out.push({ id: q.id, topic: q.topic, q: q.q.trim(), options: opts, answer: idx, note: q.note || "", fixed: fixed,
-        why: typeof ex.w === "string" ? ex.w : "", key: typeof ex.k === "string" ? ex.k : "" });
+        why: typeof ex.w === "string" ? ex.w : "", key: typeof ex.k === "string" ? ex.k : "",
+        xs: ex.x && typeof ex.x === "object" ? ex.x : {} });
     });
     return out;
   })();
@@ -1054,10 +1055,22 @@
     if (!cq.order) return s;
     var n = cq.options.length;
     return s.replace(/(^|[^A-Za-zÀ-ỹ])([A-F])(?=$|[^A-Za-zÀ-ỹ])/g, function (all, pre, L) {
-      var orig = LETTERS.indexOf(L);
-      if (orig < 0 || orig >= n) return all;
-      return pre + LETTERS[cq.order.indexOf(orig)];
+      var orig = LETTERS.indexOf(L), shown = orig >= 0 && orig < n ? cq.order.indexOf(orig) : -1;
+      if (shown < 0) return all;
+      return pre + LETTERS[shown];
     });
+  }
+  // Why a shown option is wrong, from the explanation keyed by original letters.
+  function whyNot(cq, shownIdx) {
+    var orig = cq.order ? cq.order[shownIdx] : shownIdx;
+    var t = cq.src.xs && cq.src.xs[LETTERS[orig]];
+    return typeof t === "string" ? t : "";
+  }
+  function othersHtml(cq, skip) {
+    var rows = cq.options.map(function (_, i) { return i; }).filter(function (i) { return i !== cq.answer && i !== skip && whyNot(cq, i); });
+    if (!rows.length) return "";
+    return '<details class="fb-others"><summary>' + icon("chevron-down", "i-xs") + (skip >= 0 ? "Còn các phương án khác thì sao?" : "Các phương án khác sai ở đâu?") + "</summary><ul>" +
+      rows.map(function (i) { return '<li><b>' + LETTERS[i] + "</b><span>" + relabel(whyNot(cq, i), cq) + "</span></li>"; }).join("") + "</ul></details>";
   }
   function feedbackHtml(cq, picked, gained, shielded, mrec) {
     var right = cq.options[cq.answer];
@@ -1090,7 +1103,10 @@
       html += '<div class="fb-block fb-cmp"><div class="fb-label">' + icon("scan", "i-sm") + "Soi chỗ khác nhau</div>" +
         '<div class="cmp-row cmp-ok"><span class="cmp-tag">' + icon("check", "i-xs") + "Đúng</span><div>" + (hasDiff ? markup(dd.B, dd.keepB, "mark") : esc(right)) + "</div></div>" +
         '<div class="cmp-row cmp-bad"><span class="cmp-tag">' + icon("x", "i-xs") + "Bẫy</span><div>" + (hasDiff ? markup(dd.A, dd.keepA, "del") : esc(trapText)) + "</div></div></div>";
-      var key = cq.src.key && !/(^|[^A-Za-zÀ-ỹ])[A-F](?=$|[^A-Za-zÀ-ỹ])/.test(cq.src.key) ? cq.src.key : "";
+      var noL = /(^|[^A-Za-zÀ-ỹ])[A-F](?=$|[^A-Za-zÀ-ỹ])/;
+      var trapWhy = cq.src.xs && cq.src.xs[LETTERS[cq.trap.i]];
+      if (trapWhy && !noL.test(trapWhy)) html += '<div class="fb-block fb-tip"><div class="fb-label">' + icon("alert", "i-sm") + "Vì sao là bẫy</div>" + esc(trapWhy) + "</div>";
+      var key = cq.src.key && !noL.test(cq.src.key) ? cq.src.key : "";
       if (key) html += '<div class="fb-block fb-tip"><div class="fb-label">' + icon("lightbulb", "i-sm") + "Ghi nhớ</div>" + esc(key) + "</div>";
       if (cq.wb && cq.wb.cleared) html += '<div class="fb-wb is-cleared">' + icon(cq.wb.left ? "notebook" : "trophy", "i-sm") + "<span><strong>" + (cq.wb.left ? "Đã gỡ khỏi Sổ câu sai" : "Tuyệt vời! Sổ câu sai đã trống") + "</strong>" + (cq.wb.left ? "Còn " + cq.wb.left + " câu cần ôn lại" : "Bạn đã sửa hết mọi câu từng làm sai") + "</span></div>";
       return html;
@@ -1101,7 +1117,8 @@
       var useDiff = d && d.ratio >= 0.35 && d.keepB.some(function (x) { return !x; });
       if (picked >= 0) {
         html += '<div class="fb-block fb-wrong"><div class="fb-label">' + icon("x", "i-sm") + "Bạn chọn " + LETTERS[picked] + "</div>" +
-          (useDiff ? markup(d.A, d.keepA, "del") : esc(cq.options[picked])) + "</div>";
+          (useDiff ? markup(d.A, d.keepA, "del") : esc(cq.options[picked])) +
+          (whyNot(cq, picked) ? '<div class="fb-whynot"><strong>Vì sao chưa đúng:</strong> ' + relabel(whyNot(cq, picked), cq) + "</div>" : "") + "</div>";
       }
       html += '<div class="fb-block fb-right"><div class="fb-label">' + icon("check", "i-sm") + "Đáp án đúng " + LETTERS[cq.answer] + "</div>" +
         (useDiff ? markup(d.B, d.keepB, "mark") : esc(right)) +
@@ -1109,8 +1126,9 @@
     }
 
     if (cq.src.why || cq.src.key) {
-      html += '<div class="fb-block fb-tip"><div class="fb-label">' + icon("lightbulb", "i-sm") + "Vì sao đúng</div>" + relabel(cq.src.why, cq) +
-        (cq.src.key ? '<div class="fb-small fb-key">Ghi nhớ: ' + relabel(cq.src.key, cq) + "</div>" : "") + "</div>";
+      html += '<div class="fb-block fb-tip"><div class="fb-label">' + icon("lightbulb", "i-sm") + "Vì sao " + LETTERS[cq.answer] + " đúng</div>" + relabel(cq.src.why, cq) +
+        (cq.src.key ? '<div class="fb-key-row">' + icon("bookmark", "i-xs") + "<span>" + relabel(cq.src.key, cq) + "</span></div>" : "") +
+        othersHtml(cq, cq.correct ? -1 : picked) + "</div>";
     } else if (/^(cả \d|tất cả)/i.test(right) && !/sai/i.test(right) && cq.options.length > 2) {
       var others = cq.options.map(function (_, i) { return LETTERS[i]; }).filter(function (_, i) { return i !== cq.answer && !/^(cả|tất cả)\b/i.test(cq.options[i]); });
       html += '<div class="fb-block fb-tip"><div class="fb-label">' + icon("lightbulb", "i-sm") + "Mẹo nhớ</div>Các phương án " + others.join(", ") +
@@ -1476,6 +1494,7 @@
       var html = '<article class="card rv">' + status + '<p class="rv-q">' + esc(q.src.q) + "</p>";
       if (!q.correct && q.picked >= 0) html += '<div class="rv-a bad">' + icon("x") + "<span><strong>" + LETTERS[q.picked] + ".</strong> " + esc(q.options[q.picked]) + "</span></div>";
       html += '<div class="rv-a ok">' + icon("check") + "<span><strong>" + LETTERS[q.answer] + ".</strong> " + esc(q.options[q.answer]) + "</span></div>";
+      if (!q.correct && q.picked >= 0 && whyNot(q, q.picked)) html += '<p class="rv-why rv-whynot"><strong>' + LETTERS[q.picked] + " chưa đúng vì:</strong> " + relabel(whyNot(q, q.picked), q) + "</p>";
       if (q.src.why) html += '<p class="rv-why">' + relabel(q.src.why, q) + "</p>";
       if (q.src.key) html += '<span class="rv-key">' + relabel(q.src.key, q) + "</span>";
       if (q.src.note) html += '<p class="rv-ex">' + relabel(q.src.note, q) + "</p>";
