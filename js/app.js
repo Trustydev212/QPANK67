@@ -450,27 +450,44 @@
     if (d.last !== today) { d.days = d.last === vnDay(Date.now() - 864e5) ? d.days + 1 : 1; d.last = today; }
     d.pend = d.pend || { xp: 0, n: 0, dur: 0 };
     d.pend.xp += pts; d.pend.n += 1; d.pend.dur += secs;
+    d.n = (d.n || 0) + 1;
     Store.set(KEYS.duty, d);
     var after = rankOf(d.xp);
     return after.i > before ? after : null;
   }
-  // Shoulder-board badge: binh = chevrons, sĩ = bars, úy = stars on one stripe, tá = stars on two stripes.
+  // Shoulder board like the real cấp hiệu: gold board with red piping and a button.
+  // Binh: V marks, sĩ: bars, úy: one stripe with stars, tá: two stripes with stars.
+  function starPts(cx, cy, R) {
+    var pts = [];
+    for (var a = 0; a < 10; a++) { var rr = a % 2 ? R * 0.42 : R, ang = -Math.PI / 2 + a * Math.PI / 5; pts.push((cx + rr * Math.cos(ang)).toFixed(2) + "," + (cy + rr * Math.sin(ang)).toFixed(2)); }
+    return pts.join(" ");
+  }
   function insignia(i, cls) {
     var tier = i < 2 ? 0 : i < 5 ? 1 : i < 9 ? 2 : 3;
     var n = tier === 0 ? i + 1 : tier === 1 ? i - 1 : tier === 2 ? i - 4 : i - 8;
-    var out = '<svg class="insignia ins-t' + tier + (cls ? " " + cls : "") + '" viewBox="0 0 32 40" aria-hidden="true"><rect class="ins-bg" x="3" y="1.5" width="26" height="37" rx="7"/>';
-    var k;
-    if (tier === 0) for (k = 0; k < n; k++) out += '<path class="ins-ln" d="M9 ' + (24 - k * 7) + 'l7 -5 7 5"/>';
-    else if (tier === 1) for (k = 0; k < n; k++) out += '<path class="ins-ln" d="M9 ' + (27 - k * 6) + 'h14"/>';
+    var k, out = '<svg class="insignia' + (cls ? " " + cls : "") + '" viewBox="0 0 32 50" role="img" aria-label="' + RANKS[i][1] + '">' +
+      '<path class="ins-board" d="M5 47.5V13.2c0-1 .5-1.9 1.3-2.5L16 3l9.7 7.7c.8.6 1.3 1.5 1.3 2.5v34.3z"/>' +
+      '<path class="ins-shine" d="M7.5 45V14l8.5-7v38z"/>';
+    if (tier === 0) for (k = 0; k < n; k++) out += '<path class="ins-mark" d="M9.5 ' + (31 + k * 6) + 'l6.5 5 6.5-5"/>';
+    else if (tier === 1) for (k = 0; k < n; k++) out += '<path class="ins-mark" d="M9 ' + (41 - k * 5.5) + 'h14"/>';
     else {
-      out += tier === 2 ? '<path class="ins-ln ins-st" d="M16 6v29"/>' : '<path class="ins-ln ins-st" d="M12.5 6v29M19.5 6v29"/>';
-      for (k = 0; k < n; k++) {
-        var cy = 30 - k * 7, pts = [];
-        for (var a = 0; a < 10; a++) { var rr = a % 2 ? 1.5 : 3.6, ang = -Math.PI / 2 + a * Math.PI / 5; pts.push((16 + rr * Math.cos(ang)).toFixed(1) + "," + (cy + rr * Math.sin(ang)).toFixed(1)); }
-        out += '<polygon class="ins-star" points="' + pts.join(" ") + '"/>';
-      }
+      out += tier === 2 ? '<path class="ins-stripe" d="M16 13v34"/>' : '<path class="ins-stripe" d="M12 14v33M20 14v33"/>';
+      for (k = 0; k < n; k++) out += '<polygon class="ins-star" points="' + starPts(16, 40.5 - k * 7.6, 3.7) + '"/>';
     }
-    return out + "</svg>";
+    return out + '<circle class="ins-btn" cx="16" cy="10.6" r="2.5"/></svg>';
+  }
+  // The rank card used on home and on the Chăm chỉ board.
+  function dutyCardHtml(du, extra, kicker) {
+    var rk = rankOf(du.xp), dd = liveDays(du.days, du.last);
+    var pct = rk.next ? Math.min(100, Math.max(2, (du.xp - rk.min) / (rk.next[0] - rk.min) * 100)) : 100;
+    return '<div class="duty-top"><span class="duty-badge">' + insignia(rk.i) + '</span><span class="duty-head"><span class="duty-kicker">' + (kicker || "Chiến sĩ chăm chỉ") + '</span>' +
+      '<strong class="duty-rank">' + rk.name + '</strong><span class="duty-xp"><b>' + fmt(du.xp) + "</b> điểm</span></span>" + (extra || "") + "</div>" +
+      '<div class="duty-prog"><span class="duty-bar"><i style="width:' + pct.toFixed(1) + '%"></i></span><span class="duty-next">' +
+      (rk.next ? "<span>Còn <b>" + fmt(rk.next[0] - du.xp) + "</b> điểm</span><span>lên " + rk.next[1] + insignia(rk.i + 1, "ins-mini") + "</span>"
+        : "<span>Cấp bậc cao nhất</span><span>Đại tá</span>") + "</span></div>" +
+      '<div class="duty-chips"><span><b>' + icon("clock", "i-xs") + "+" + fmt(du.wxp) + "</b>tuần này</span>" +
+      '<span class="' + (dd > 1 ? "is-hot" : "") + '"><b>' + icon("flame", "i-xs") + Math.max(dd, du.last === vnDay() ? 1 : 0) + "</b>ngày liền</span>" +
+      "<span><b>" + icon("check", "i-xs") + fmt(du.n || 0) + "</b>câu đã làm</span></div>";
   }
 
   /* ------------------------------------------------------------------
@@ -568,13 +585,9 @@
     $("#statBest").textContent = fmt(best);
     $("#statAcc").textContent = st.answered ? Math.round(st.correct / st.answered * 100) + "%" : "–";
     $("#statDone").textContent = fmt(st.answered);
-    var du = getDuty(), rk = rankOf(du.xp), dd = liveDays(du.days, du.last);
-    $(".profile-hello").textContent = rk.name;
-    $("#dutyBadge").innerHTML = insignia(rk.i);
-    $("#dutyRank").textContent = rk.name;
-    $("#dutyFill").style.width = (rk.next ? Math.min(100, (du.xp - rk.min) / (rk.next[0] - rk.min) * 100) : 100) + "%";
-    $("#dutyMeta").textContent = (rk.next ? fmt(du.xp) + "/" + fmt(rk.next[0]) + " điểm lên " + rk.next[1] : fmt(du.xp) + " điểm · cấp cao nhất") +
-      " · tuần này +" + fmt(du.wxp) + (dd > 1 ? " · " + dd + " ngày liền" : "");
+    var du = getDuty();
+    $(".profile-hello").textContent = rankOf(du.xp).name;
+    $("#dutyCard").innerHTML = dutyCardHtml(du, '<span class="duty-cta" aria-hidden="true">' + icon("chevron-right", "i-sm") + "</span>");
     $("#examDesc").textContent = Math.min(MODES.exam.count, BANK.length) + " câu như đề thật, trải đều các chủ đề, " + MODES.exam.timer + " giây mỗi câu. Trả lời nhanh được thưởng điểm.";
     var wb = wrongList();
     $("#wrongBadge").hidden = !wb.length;
@@ -1463,8 +1476,12 @@
     var dEl = $("#resultDuty");
     if (game.duty) {
       var dr = rankOf(getDuty().xp);
-      dEl.innerHTML = insignia(dr.i, "ins-sm") + "<span>+" + fmt(game.duty) + " điểm chăm chỉ · " + (game.rankUp ? "Thăng cấp <strong>" + dr.name + "</strong>!" : dr.name +
-        (dr.next ? ", còn " + fmt(dr.next[0] - getDuty().xp) + " điểm lên " + dr.next[1] : "")) + "</span>";
+      var dxp = getDuty().xp, dpct = dr.next ? Math.min(100, Math.max(3, (dxp - dr.min) / (dr.next[0] - dr.min) * 100)) : 100;
+      dEl.classList.toggle("is-up", !!game.rankUp);
+      dEl.innerHTML = '<span class="rd-badge">' + insignia(dr.i) + "</span>" +
+        '<span class="rd-body"><span class="rd-top"><b>+' + fmt(game.duty) + '</b> điểm chăm chỉ<span class="rd-rank">' + (game.rankUp ? "Thăng cấp!" : dr.name) + "</span></span>" +
+        '<span class="duty-bar"><i style="width:' + dpct.toFixed(1) + '%"></i></span>' +
+        '<span class="rd-sub">' + (game.rankUp ? "Chúc mừng, bạn đã lên <strong>" + dr.name + "</strong>" : dr.next ? "Còn <strong>" + fmt(dr.next[0] - dxp) + "</strong> điểm lên " + dr.next[1] : "Cấp bậc cao nhất") + "</span></span>";
       dEl.hidden = false;
     } else dEl.hidden = true;
     flushDuty();
@@ -1805,27 +1822,46 @@
     $("#lbList").innerHTML = '<div class="lb-loading" aria-busy="true" aria-label="Đang tải"><div class="lb-skel"></div><div class="lb-skel"></div><div class="lb-skel"></div><div class="lb-skel"></div></div>';
     Online.dutyBoard(period).then(function (list) { if (seq === lbSeq) drawDuty(list, period); }, function () { if (seq === lbSeq) drawDuty(null, period); });
   }
+  function rankLadder(xp) {
+    var cur = rankOf(xp).i;
+    return '<h3 class="section-title">Thang quân hàm</h3><div class="ladder" id="ladder">' + RANKS.map(function (r, i) {
+      return '<div class="ladder-step' + (i === cur ? " is-cur" : i < cur ? " is-done" : "") + '">' + insignia(i) + "<strong>" + r[1] + "</strong><span>" + (r[0] ? fmt(r[0]) : "Bắt đầu") + "</span></div>";
+    }).join("") + "</div>";
+  }
   function drawDuty(list, period) {
-    var du = getDuty(), mine = rankOf(du.xp), me = player && player.id;
-    var head = '<div class="card duty-me">' + insignia(mine.i) + '<div><span class="duty-kicker">Cấp bậc của bạn</span><strong>' + mine.name + "</strong><span>" +
-      fmt(du.xp) + " điểm · tuần này +" + fmt(du.wxp) + (liveDays(du.days, du.last) > 1 ? " · " + liveDays(du.days, du.last) + " ngày liền" : "") + "</span></div></div>";
-    var how = '<p class="foot-note">Mỗi câu trả lời ở mọi chế độ được 1 điểm, đúng thêm 2 điểm, thuộc hẳn một câu thêm 5 điểm. Học đều mỗi ngày để lên quân hàm. Bảng tuần tính lại từ thứ Hai.</p>';
-    if (!list) {
-      $("#lbList").innerHTML = head + '<div class="empty"><span class="mode-icon tone-red">' + icon("alert") + "</span><h3>Chưa tải được bảng chung</h3><p>Điểm chăm chỉ vẫn được lưu trên máy và gửi lên khi có mạng.</p></div>" + how;
-      return;
-    }
+    var du = getDuty(), me = player && player.id;
     var val = function (x) { return period === "week" ? x.wxp : x.xp; };
-    list = list.filter(function (x) { return val(x) > 0; });
-    if (!list.length) {
-      $("#lbList").innerHTML = head + '<div class="empty"><span class="mode-icon tone-gold">' + icon("trophy") + "</span><h3>" + (period === "week" ? "Tuần này chưa có ai" : "Chưa có ai trên bảng") + "</h3><p>Làm bài ở bất kỳ chế độ nào để có tên trên bảng.</p></div>" + how;
-      return;
+    var shown = (list || []).filter(function (x) { return val(x) > 0; });
+    var myPos = 0;
+    shown.forEach(function (x, i) { if (x.pid === me && !myPos) myPos = i + 1; });
+    var badge = myPos ? '<span class="duty-pos"><b>#' + myPos + "</b>" + (period === "week" ? "tuần này" : "mọi lúc") + "</span>" : "";
+    var head = '<div class="card duty-card is-static">' + dutyCardHtml(du, badge, "Bạn đang là") + "</div>";
+    var rules = '<div class="duty-rules"><span><b>+1</b>mỗi câu trả lời</span><span><b>+2</b>khi trả lời đúng</span><span><b>+5</b>khi thuộc hẳn một câu</span></div>';
+    var foot = rules + rankLadder(du.xp) + '<p class="foot-note">Điểm tính ở mọi chế độ, tối đa 3.000 điểm mỗi ngày. Bảng tuần tính lại từ thứ Hai.</p>';
+    var body;
+    if (!list) {
+      body = '<div class="empty"><span class="mode-icon tone-red">' + icon("alert") + "</span><h3>Chưa tải được bảng chung</h3><p>Điểm chăm chỉ vẫn được lưu trên máy và tự gửi lên khi có mạng.</p></div>";
+    } else if (!shown.length) {
+      body = '<div class="empty"><span class="mode-icon tone-gold">' + icon("trophy") + "</span><h3>" + (period === "week" ? "Tuần này chưa có ai" : "Chưa có ai trên bảng") + "</h3><p>Làm bài ở bất kỳ chế độ nào để có tên trên bảng.</p></div>";
+    } else {
+      var top = shown.slice(0, 3), order = [top[1], top[0], top[2]], pc = ["pod-2", "pod-1", "pod-3"], pr = [2, 1, 3];
+      var podium = '<div class="podium duty-podium">' + order.map(function (x, k) {
+        if (!x) return "<div></div>";
+        var rk = rankOf(x.xp);
+        return '<div class="pod ' + pc[k] + (x.pid === me ? " is-me" : "") + '"><div class="pod-ins">' + insignia(rk.i) + '<span class="pod-rank">' + pr[k] + '</span></div><div class="pod-name">' + esc(x.name) +
+          '</div><div class="pod-title">' + rk.name + '</div><div class="pod-score">' + fmt(val(x)) + '</div><div class="pod-base"></div></div>';
+      }).join("") + "</div>";
+      var rows = shown.map(function (x, i) {
+        var rk = rankOf(x.xp), days = liveDays(x.days, x.day);
+        return '<div class="lb-row duty-row' + (x.pid === me ? " is-me" : "") + '"><span class="lb-pos">' + (i + 1) + "</span>" + insignia(rk.i, "ins-row") +
+          '<span class="lb-info"><div class="lb-name">' + esc(x.name) + (x.pid === me ? ' <span class="tag">Bạn</span>' : "") + '</div><div class="lb-sub">' + rk.name +
+          (days > 1 ? ' · <span class="lb-hot">' + icon("flame", "i-xs") + days + " ngày</span>" : "") + " · " + fmt(x.answered) + ' câu</div></span><span class="lb-score">' + fmt(val(x)) + "</span></div>";
+      }).join("");
+      body = podium + '<div class="card lb-list">' + rows + "</div>";
     }
-    var rows = list.map(function (x, i) {
-      var rk = rankOf(x.xp), days = liveDays(x.days, x.day);
-      return '<div class="lb-row' + (x.pid === me ? " is-me" : "") + '"><span class="lb-pos">' + (i + 1) + "</span>" + insignia(rk.i, "ins-row") + '<span class="lb-info"><div class="lb-name">' + esc(x.name) +
-        (x.pid === me ? ' <span class="tag">Bạn</span>' : "") + '</div><div class="lb-sub">' + rk.name + (days > 1 ? " · " + days + " ngày liền" : "") + " · " + fmt(x.answered) + ' câu</div></span><span class="lb-score">' + fmt(val(x)) + "</span></div>";
-    }).join("");
-    $("#lbList").innerHTML = head + '<div class="card lb-list">' + rows + '</div><p class="foot-note">' + (period === "week" ? "Điểm chăm chỉ tuần này" : "Tổng điểm chăm chỉ") + " · Top " + LB_MAX + "</p>" + how;
+    $("#lbList").innerHTML = head + body + foot;
+    var cur = $("#ladder .is-cur");
+    if (cur) { var lad = $("#ladder"); lad.scrollLeft = Math.max(0, cur.offsetLeft - lad.clientWidth / 2 + cur.offsetWidth / 2); }
   }
 
   function drawBoard(list, online) {
