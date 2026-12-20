@@ -21,7 +21,7 @@
     { id: "skip", label: "Bỏ qua", icon: "skip", color: "var(--red)", uses: 1 }
   ];
   var LB_MAX = 50;
-  var KEYS = { player: "qpan.player", settings: "qpan.settings", lb: "qpan.lb.", stats: "qpan.stats", prefs: "qpan.prefs", mastery: "qpan.mastery", run: "qpan.run", live: "qpan.live", examSeen: "qpan.examSeen", duty: "qpan.duty", oral: "qpan.oral", greet: "qpan.greet" };
+  var KEYS = { player: "qpan.player", settings: "qpan.settings", lb: "qpan.lb.", stats: "qpan.stats", prefs: "qpan.prefs", mastery: "qpan.mastery", run: "qpan.run", live: "qpan.live", examSeen: "qpan.examSeen", duty: "qpan.duty", oral: "qpan.oral", greet: "qpan.greet", done: "qpan.done" };
   var LETTERS = "ABCDEF";
   // Học phần (TT 05/2020/TT-BGDĐT). A module is available as soon as its question file is loaded.
   var MODULES = [
@@ -268,7 +268,7 @@
     var scr = $('[data-screen="' + name + '"]');
     var sc = scr && scr.querySelector(".scroll");
     if (sc) sc.scrollTop = 0;
-    if (name === "home") { renderHome(); if (typeof flushDuty === "function") flushDuty(); maybeGreet(); }
+    if (name === "home") { renderHome(); if (typeof flushDuty === "function") flushDuty(); maybeGreet(); maybeDone(); }
   }
   $$("[data-nav]").forEach(function (b) {
     b.addEventListener("click", function () { show(b.getAttribute("data-nav")); });
@@ -417,7 +417,7 @@
       body: "<p>Tên, thống kê và bảng xếp hạng trên máy này sẽ bị xoá. Không thể hoàn tác.</p>",
       actions: [
         { label: "Xoá dữ liệu", cls: "btn-danger", onClick: function () {
-          [KEYS.player, KEYS.stats, KEYS.prefs, KEYS.mastery, KEYS.examSeen, KEYS.duty, KEYS.oral, KEYS.greet, KEYS.lb + "exam", KEYS.lb + "survival", "qpan.pending"].forEach(Store.del);
+          [KEYS.player, KEYS.stats, KEYS.prefs, KEYS.mastery, KEYS.examSeen, KEYS.duty, KEYS.oral, KEYS.greet, KEYS.done, KEYS.lb + "exam", KEYS.lb + "survival", "qpan.pending"].forEach(Store.del);
           mastery = {};
           player = null;
           $("#nameInput").value = "";
@@ -1561,6 +1561,7 @@
     reviewFilter = wrongCount ? "wrong" : "all";
 
     show("result");
+    maybeDone();
     beep("end");
     if (wbAll || acc >= 90) setTimeout(function () { celebrate($("#resultBadge")); }, 350);
     game = null;
@@ -2184,6 +2185,50 @@
     }, 600);
   }
   $("#greetLink").addEventListener("click", openGreeting);
+  /* Chúc mừng khi thuộc hết một học phần: once per học phần, from the home or result screen. */
+  function moduleBank(id) { return ALL_BANK.filter(function (q) { return TOPIC_MAP[q.topic].module === id; }); }
+  function moduleProgress(id) {
+    var bank = moduleBank(id);
+    if (bank.length) { var ms = masterySummary(bank); return { total: ms.total, known: ms.mastered, oral: false }; }
+    var all = oralAll(id), st = oralGet();
+    return { total: all.length, known: all.filter(function (x) { var s = st[oralKey(id, x.de, x.it.cau)]; return s && s.r; }).length, oral: true };
+  }
+  function openDone(id) {
+    var md = moduleOf(id), pr = moduleProgress(id), du = getDuty(), rk = rankOf(du.xp);
+    var name = player && player.name ? esc(player.name) : "bạn";
+    var next = MODULES.filter(function (m) { if (m.id === id || !moduleAvail(m.id)) return false; var p = moduleProgress(m.id); return p.known < p.total; })[0];
+    var actions = [{ label: "Tiếp tục ôn", cls: next ? "btn-ghost" : "btn-primary", icon: "rotate" }];
+    if (next) actions.unshift({ label: "Sang Học phần " + next.num, cls: "btn-primary", icon: "arrow-right", onClick: function () { setModule(next.id); show("home"); toast("Đã chuyển sang Học phần " + next.num); } });
+    openModal({
+      greet: true,
+      body: '<div class="greet greet-done">' +
+        '<div class="greet-hero">' + mascot("trophy", "greet-mascot") +
+        '<span class="greet-spark s1">' + icon("star") + '</span><span class="greet-spark s2">' + icon("star") + '</span><span class="greet-spark s3">' + icon("star") + "</span></div>" +
+        '<span class="greet-kicker">Học phần ' + md.num + " · Đã thuộc hết</span>" +
+        '<h3 class="greet-title">Chúc mừng ' + name + "!</h3>" +
+        '<p class="greet-msg">Bạn đã thuộc trọn <strong>' + pr.total + (pr.oral ? " câu vấn đáp" : " câu") + "</strong> của Học phần " + md.num + ". Cả tiểu đội tự hào về bạn! Nhớ ôn lại đôi chút để giữ vững đến ngày thi.</p>" +
+        '<div class="done-stats"><span><b>' + pr.total + "/" + pr.total + "</b>đã thuộc</span><span><b>" + fmt(du.xp) + "</b>điểm chăm chỉ</span><span><b>" + esc(rk.name) + "</b>quân hàm</span></div>" +
+        '<p class="done-sign">Tiểu đội 6 · Tiểu đoàn 4 · Khóa 67 K22 · ĐH&nbsp;FPT Cần&nbsp;Thơ</p>' +
+        "</div>",
+      actions: actions
+    });
+    setTimeout(function () { celebrate($("#modal .greet-hero")); }, 250);
+    buzz([30, 40, 30]);
+  }
+  function maybeDone() {
+    var id = prefs.module, done = Store.get(KEYS.done, {}) || {};
+    if (!player || done[id]) return;
+    var pr = moduleProgress(id);
+    if (!pr.total || pr.known < pr.total) return;
+    setTimeout(function () {
+      if (modalOpen || (current !== "home" && current !== "result") || prefs.module !== id) return;
+      var d = Store.get(KEYS.done, {}) || {};
+      if (d[id]) return;
+      d[id] = Date.now(); Store.set(KEYS.done, d);
+      openDone(id);
+    }, 900);
+  }
+
 
   /* ------------------------------------------------------------------
    * Boot

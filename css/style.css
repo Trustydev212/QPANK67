@@ -1288,3 +1288,23 @@ details[open] > summary .g-chev, details[open] > summary .qhint-chev { transform
 @keyframes greet-twinkle { 0%, 100% { transform: scale(.7) rotate(0); opacity: .5; } 50% { transform: scale(1.1) rotate(20deg); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .greet-hero, .greet-spark { animation: none; } }
 :root[data-fx="off"] .greet-hero, :root[data-fx="off"] .greet-spark { animation: none; }
+
+.greet-done .greet-hero { background: radial-gradient(circle at 50% 40%, var(--gold-50), transparent 72%), linear-gradient(160deg, var(--gold-50), var(--brand-50)); box-shadow: inset 0 0 0 2px var(--gold), 0 8px 28px -10px var(--gold); }
+.greet-done .greet-kicker { color: var(--gold); background: var(--gold-50); }
+.greet-hero .burst { left: 50%; top: 45%; }
+.done-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0 0; }
+.done-stats span { display: flex; flex-direction: column; gap: 2px; padding: 10px 6px; border-radius: 14px; background: var(--surface-2); font-size: 12px; color: var(--text-2); min-width: 0; }
+.done-stats b { font-size: 16px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.done-stats span { white-space: nowrap; }
+@media (max-height: 700px) {
+  .greet-hero { width: 96px; height: 96px; margin-bottom: 8px; }
+  .greet-mascot { width: 86px; height: 86px; left: 5px; }
+  .greet-title { font-size: 19px; margin: 8px 0 6px; }
+  .greet-msg { font-size: 14px; line-height: 1.5; }
+  .greet-sign { margin-top: 10px; padding: 8px 12px; }
+  .done-stats { margin-top: 10px; }
+  .done-stats span { padding: 8px 4px; }
+  .modal-sheet.is-greet .modal-actions { margin-top: 12px; gap: 8px; }
+}
+.done-sign { margin: 12px auto 0; max-width: 32ch; font-size: 12.5px; font-weight: 700; color: var(--gold); line-height: 1.45; text-wrap: balance; }
