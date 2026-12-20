@@ -892,35 +892,6 @@ body { word-break: normal; overflow-wrap: break-word; hyphens: manual; }
 .hud-combo #comboVal { font-variant-numeric: tabular-nums; }
 .fx-pop-txt .fx-pop-lines { text-transform: none; opacity: 1; letter-spacing: normal; font-size: inherit; }
 
-/* ==========================================================================
-   Streak frame effects (reading area untouched)
-   ========================================================================== */
-/* 1. Burning progress bar */
-.progress.fire-2 { border-color: rgba(255, 122, 24, .55); }
-.progress.fire-2 .progress-fill {
-  background: linear-gradient(90deg, #c81e1e, #ff5a1f 25%, #ffb347 50%, #ff5a1f 75%, #c81e1e);
-  background-size: 200% 100%; animation: fire-flow 1.1s linear infinite;
-}
-.progress.fire-3 { border-color: rgba(125, 211, 252, .7); }
-.progress.fire-3 .progress-fill {
-  background: linear-gradient(90deg, #3730a3, #3b82f6 25%, #a5f3fc 50%, #3b82f6 75%, #3730a3);
-  background-size: 200% 100%; animation: fire-flow .8s linear infinite;
-}
-@keyframes fire-flow { from { background-position: 0 0; } to { background-position: -200% 0; } }
-
-/* 2. Edge glow that grows with the streak (--k from 0 to 1) */
-.heat { --k: 0; }
-.heat.h2 {
-  box-shadow: inset 0 -46px 60px -34px rgba(255, 106, 0, .4), inset 0 0 0 2px rgba(255, 122, 24, .2);
-  box-shadow: inset 0 calc(-30px - 40px * var(--k)) calc(50px + 30px * var(--k)) -34px color-mix(in srgb, #ff6a00 calc(28% + 30% * var(--k)), transparent),
-              inset 0 0 0 2px color-mix(in srgb, #ff7a18 calc(14% + 16% * var(--k)), transparent);
-}
-.heat.h3 {
-  box-shadow: inset 0 -56px 70px -34px rgba(56, 189, 248, .45), inset 0 0 0 2px rgba(125, 211, 252, .32);
-  box-shadow: inset 0 calc(-40px - 40px * var(--k)) calc(60px + 30px * var(--k)) -34px color-mix(in srgb, #38bdf8 calc(32% + 28% * var(--k)), transparent),
-              inset 0 0 0 2px color-mix(in srgb, #7dd3fc calc(22% + 16% * var(--k)), transparent);
-}
-
 /* 3. Shield freezes the streak */
 .hud-combo::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; }
 .hud-combo.is-frozen {
@@ -938,12 +909,6 @@ body { word-break: normal; overflow-wrap: break-word; hyphens: manual; }
 }
 @keyframes frost-in { 0% { transform: scale(1.18); filter: brightness(1.6); } 100% { transform: none; filter: none; } }
 .streak-pop.is-ice { background: linear-gradient(135deg, #2563eb, #38bdf8 60%, #a5f3fc); box-shadow: 0 10px 30px rgba(56, 189, 248, .45); }
-
-/* 4. Streak lost: the frame cools briefly */
-.screen-quiz.is-cool .quiz-top { animation: cool-top .6s ease; }
-.screen-quiz.is-cool .heat { opacity: 1; animation: cool-edge .6s ease forwards; }
-@keyframes cool-top { 30% { filter: saturate(.15) brightness(.96); } }
-@keyframes cool-edge { 0% { box-shadow: inset 0 0 50px -10px rgba(100, 116, 139, 0); } 30% { box-shadow: inset 0 0 50px -10px rgba(100, 116, 139, .45); } 100% { box-shadow: inset 0 0 50px -10px rgba(100, 116, 139, 0); } }
 
 /* 5. Effects level */
 :root[data-fx="lite"] .heat,
@@ -970,3 +935,42 @@ body { word-break: normal; overflow-wrap: break-word; hyphens: manual; }
 @media (prefers-reduced-motion: reduce) {
   .progress-fill, .hud-combo.is-frozen, .screen-quiz.is-cool .quiz-top { animation: none !important; }
 }
+
+/* ==========================================================================
+   Simple and calm: mascot in empty spaces only
+   ========================================================================== */
+.heat, .fx-pop, .streak-pop { display: none !important; }
+.mascot { display: block; object-fit: contain; pointer-events: none; user-select: none; }
+
+/* Onboarding: peeks over the top-right corner of the name card */
+.onb-form { position: relative; }
+.onb-mascot { position: absolute; right: 10px; top: -78px; width: 84px; height: 84px; }
+
+/* Setup hint card with the mascot on the left */
+.setup-hint.card { display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin: 12px 0 0; }
+.setup-hint p { margin: 0; font-size: 13.5px; color: var(--text-2); line-height: 1.5; text-wrap: pretty; }
+.setup-mascot { flex: none; width: 64px; height: 64px; }
+.setup-mascot .mascot { width: 100%; height: 100%; }
+
+/* Result: the mascot replaces the icon badge */
+.result-badge { width: 132px; height: 132px; background: none !important; border-radius: 0; margin-bottom: 4px; }
+.result-badge .mascot { width: 100%; height: 100%; }
+.result-badge > .i { width: 64px; height: 64px; }
+
+/* Wrong book empty */
+.empty-mascot { width: 120px; height: 120px; margin: 0 auto 8px; }
+
+/* Streak milestone inside the feedback banner */
+.fb-streak { align-items: center; }
+.fb-streak .fb-mascot { flex: none; width: 52px; height: 52px; margin: -8px -2px -8px -6px; }
+.fb-streak strong { color: #e0480f; }
+.fb-streak.t2 { background: color-mix(in srgb, #ff7a18 10%, var(--bg-elev)); border-color: color-mix(in srgb, #ff7a18 55%, var(--line)); }
+.fb-streak.t3 { background: color-mix(in srgb, #3b82f6 10%, var(--bg-elev)); border-color: color-mix(in srgb, #3b82f6 55%, var(--line)); }
+.fb-streak.t3 strong { color: #2563eb; }
+:root[data-theme="dark"] .fb-streak strong { color: #ffb070; }
+:root[data-theme="dark"] .fb-streak.t3 strong { color: #93c5fd; }
+/* Onboarding mascot sits inside the name card, beside the label (never over the intro text). */
+.onb-mascot { position: static; float: right; width: 64px; height: 64px; margin: -10px -6px 0 8px; }
+.onb-mascot { position: absolute; float: none; right: 14px; top: -34px; width: 64px; height: 64px; margin: 0; }
+.onb-hero { margin-bottom: 40px; }
+.onb-form .field-label { padding-right: 64px; }

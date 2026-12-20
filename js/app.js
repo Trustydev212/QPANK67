@@ -510,7 +510,8 @@
     $("#setupTitle").textContent = trapMode ? "Soi bẫy" : learn ? "Học thông minh" : "Luyện tập";
     $("#shuffleRow").hidden = learn;
     $("#setupHint").hidden = !learn;
-    $("#setupHint").textContent = trapMode ? "Mỗi câu chỉ còn 2 phương án: đáp án đúng và phương án bẫy giống nó nhất, thường chỉ khác vài chữ. Chọn xong sẽ thấy ngay chữ khác nhau. Câu dạng “Cả A và B” vẫn giữ đủ phương án." : "Trước khi chọn, cho biết bạn chắc chắn hay chỉ đoán. Đoán trúng chưa tính là thuộc, chắc chắn mà sai sẽ được đánh dấu bẫy và hỏi lại sớm. Câu đúng được hẹn ôn sau 10 phút, 1, 3, 7 rồi 21 ngày.";
+    $("#setupMascot").innerHTML = learn ? mascot(trapMode ? "scan" : "study") : "";
+    $("#setupHintText").textContent = trapMode ? "Mỗi câu chỉ còn 2 phương án: đáp án đúng và phương án bẫy giống nó nhất, thường chỉ khác vài chữ. Chọn xong sẽ thấy ngay chữ khác nhau. Câu dạng “Cả A và B” vẫn giữ đủ phương án." : "Trước khi chọn, cho biết bạn chắc chắn hay chỉ đoán. Đoán trúng chưa tính là thuộc, chắc chắn mà sai sẽ được đánh dấu bẫy và hỏi lại sớm. Câu đúng được hẹn ôn sau 10 phút, 1, 3, 7 rồi 21 ngày.";
     var items = [{ id: "all", short: "Trộn tất cả chuyên đề", name: "Ngẫu nhiên mọi chuyên đề", icon: "grid", tone: "gold" }].concat(DATA.topics);
     $("#topicList").innerHTML = items.map(function (t) {
       var n = poolOf(t.id).length;
@@ -604,7 +605,6 @@
     $("#timer").hidden = !cfg.timer;
     $("#powerups").hidden = !cfg.powerups;
     $("#progress").setAttribute("aria-valuemax", String(qs.length));
-    setHeat(0);
     show("quiz");
     renderQuestion();
   }
@@ -623,7 +623,6 @@
       if ($("#comboVal").textContent !== "x" + game.streak && game.streak >= 2) { combo.classList.remove("bump"); void combo.offsetWidth; combo.classList.add("bump"); }
       $("#comboVal").textContent = "x" + game.streak;
     }
-    setHeat(game.streak);
     if (game.cfg.lives) {
       var h = "";
       for (var i = 0; i < game.cfg.lives; i++) h += icon("heart", i < game.lives ? "is-full" : "is-lost");
@@ -664,7 +663,6 @@
     $("#nextBtn").hidden = true;
     $("#nextBtn").classList.remove("is-auto");
     clearTimeout(autoNext);
-    clearPops();
     setConf("sure");
     $("#conf").hidden = game.mode !== "learn";
     var th = $("#trapHint");
@@ -817,9 +815,7 @@
     else flashBad();
     renderHud();
     if (gained) floatPoints("+" + fmt(gained));
-    if (cq.wb && cq.wb.cleared && !cq.wb.left) popBanner("trophy", "Sổ câu sai đã sạch!", "is-gold");
-    else if (cq.correct && (game.streak === 3 || game.streak === 5 || (game.streak >= 10 && game.streak % 5 === 0))) streakPop(game.streak);
-    else if (cq.wb && cq.wb.cleared) popBanner("notebook", "Gỡ 1 câu khỏi Sổ câu sai", "is-green");
+    if (cq.correct && STREAK_WORDS[game.streak]) { beep("power"); buzz([20, 30, 20]); }
 
     var ex = $("#explain");
     ex.innerHTML = feedbackHtml(cq, picked, gained, shielded, mrec);
@@ -892,6 +888,10 @@
     var two = game.mode === "trap" && cq.trap && !cq.trap.all;
     if (cq.correct && cq.conf === "guess") {
       html = '<div class="fb-banner fb-ok fb-guess">' + icon("check-circle") + "<div><strong>Đúng, nhưng là đoán</strong><span>Chưa tính là thuộc, câu này sẽ được hỏi lại sớm</span></div>" +
+        (gained ? '<span class="fb-pts">+' + fmt(gained) + "</span>" : "") + "</div>";
+    } else if (cq.correct && STREAK_WORDS[game.streak] && fxLevel() !== "off") {
+      html = '<div class="fb-banner fb-ok fb-streak t' + tierOf(game.streak) + '">' + mascot(game.streak >= 5 ? "fire" : "hello", "fb-mascot") +
+        "<div><strong>" + STREAK_WORDS[game.streak] + "</strong><span>Chuỗi " + game.streak + " câu đúng liên tiếp</span></div>" +
         (gained ? '<span class="fb-pts">+' + fmt(gained) + "</span>" : "") + "</div>";
     } else if (cq.correct) {
       html = '<div class="fb-banner fb-ok">' + icon("check-circle") + "<div><strong>" + (two ? "Tinh mắt!" : "Chính xác!") + "</strong><span>" +
@@ -980,18 +980,6 @@
     var s = $('[data-screen="quiz"]');
     s.classList.remove("hit-bad"); void s.offsetWidth; s.classList.add("hit-bad");
   }
-  function popBanner(ic, text, cls, screen) {
-    var s = $('[data-screen="' + (screen || "quiz") + '"]');
-    var old = s.querySelector(".streak-pop");
-    if (old) old.parentNode.removeChild(old);
-    var el = document.createElement("div");
-    el.className = "streak-pop" + (cls ? " " + cls : "");
-    el.setAttribute("role", "status");
-    el.innerHTML = icon(ic) + "<span>" + esc(text) + "</span>";
-    s.appendChild(el);
-    beep("power");
-    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 1500);
-  }
   // Animated flame art per streak tier: 1 small orange, 2 fierce orange, 3 blue.
   function flameImg(tier) {
     if (fxLevel() === "off") return icon("flame");
@@ -999,46 +987,18 @@
   }
   // Warm the image cache so the first streak shows instantly.
   [1, 2, 3].forEach(function (t) { var im = new Image(); im.src = "assets/fire-" + t + ".webp"; });
-  function tierOf(n) { return n >= 10 ? 3 : n >= 5 ? 2 : 1; }
-  var STREAK_WORDS = { 3: "Khởi động!", 5: "Đang nóng!", 10: "Bùng cháy!", 15: "Không thể cản!", 20: "Huyền thoại!" };
-  function streakPop(n) {
-    if (fxLevel() === "off") return;
-    var s = $('[data-screen="quiz"]');
-    $$(".streak-pop, .fx-pop", s).forEach(function (o) { o.parentNode.removeChild(o); });
-    var tier = tierOf(n);
-    var el = document.createElement("div");
-    el.className = "fx-pop t" + tier;
-    el.setAttribute("role", "status");
-    var embers = "";
-    for (var i = 0; i < 10; i++) {
-      embers += '<i class="ember" style="--x:' + Math.round(Math.random() * 160 - 80) + "px;--d:" + (Math.random() * 0.5).toFixed(2) + "s;--s:" + (3 + Math.round(Math.random() * 4)) + 'px"></i>';
-    }
-    el.innerHTML = '<span class="fx-pop-glow"></span><span class="fx-flame fx-big">' + flameImg(tier) + "</span>" +
-      '<span class="fx-pop-txt"><b>' + n + '</b><span class="fx-pop-lines"><span>câu đúng liên tiếp</span><em>' + (STREAK_WORDS[n] || "Rực lửa!") + "</em></span></span>" + embers;
-    s.appendChild(el);
-    beep("power");
-    buzz([20, 30, 20]);
-    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 1900);
+  function mascot(pose, cls) {
+    return '<img class="mascot ' + (cls || "") + '" src="assets/mascot-' + pose + '.webp" alt="" width="240" height="240" decoding="async" draggable="false">';
   }
+  function tierOf(n) { return n >= 10 ? 3 : n >= 5 ? 2 : 1; }
+  var STREAK_WORDS = { 3: "Khởi động!", 5: "Đang nóng!", 10: "Bùng cháy!", 15: "Không thể cản!", 20: "Huyền thoại!", 30: "Huyền thoại!" };
   // A broken streak of 3+ puffs out in the HUD.
-  function clearPops() { $$('[data-screen="quiz"] .fx-pop, [data-screen="quiz"] .streak-pop').forEach(function (o) { o.parentNode.removeChild(o); }); }
   function extinguish(n) {
-    clearPops();
     var c = $("#hudCombo");
     c.hidden = false;
     c.classList.remove("is-out"); void c.offsetWidth; c.classList.add("is-out");
     $("#comboVal").textContent = "x" + n;
     setTimeout(function () { c.classList.remove("is-out"); if (!game || game.streak < 2) c.hidden = true; if (game) renderHud(); }, 900);
-    setHeat(0);
-    coolDown();
-  }
-  // Frame-only streak heat: the progress bar burns and the screen edges warm up; the reading area never changes.
-  function setHeat(n) {
-    var t = n >= 10 ? 3 : n >= 5 ? 2 : 0;
-    var h = $("#heat");
-    h.className = "heat" + (t ? " h" + t : "");
-    h.style.setProperty("--k", t ? Math.min(1, (n - 4) / 12).toFixed(2) : "0");
-    $("#progress").className = "progress" + (t ? " fire-" + t : "");
   }
   // 3. Shield saves the streak: the flame freezes over instead of going out.
   function freezeStreak(n) {
@@ -1046,13 +1006,6 @@
     c.classList.remove("is-frozen"); void c.offsetWidth; c.classList.add("is-frozen");
     clearTimeout(freezeStreak.t);
     freezeStreak.t = setTimeout(function () { c.classList.remove("is-frozen"); }, 1800);
-    popBanner("shield", "Khiên giữ chuỗi x" + n, "is-ice");
-  }
-  // 4. Streak lost: the frame cools for a moment.
-  function coolDown() {
-    var s = $('[data-screen="quiz"]');
-    s.classList.remove("is-cool"); void s.offsetWidth; s.classList.add("is-cool");
-    setTimeout(function () { s.classList.remove("is-cool"); }, 600);
   }
 
   function floatPoints(text) {
@@ -1207,7 +1160,8 @@
     else if (acc >= 50) { title = "Khá ổn!"; badge = "medal"; }
     else { title = "Cố gắng thêm nhé!"; badge = "book"; low = true; }
     $("#resultTitle").textContent = title;
-    $("#resultBadge").innerHTML = icon(badge);
+    var pose = low ? "sad" : acc >= 90 ? "trophy" : game.mode === "trap" ? "scan" : game.mode === "learn" ? "study" : game.bestStreak >= 5 ? "fire" : "hello";
+    $("#resultBadge").innerHTML = mascot(pose);
     $("#resultBadge").classList.toggle("is-low", low);
     $("#resultScore").textContent = fmt(game.score);
     $("#rCorrect").textContent = correct + "/" + total;
@@ -1232,7 +1186,7 @@
     if (game.opts.fromWrong && !wbLeft) {
       wbAll = true;
       $("#resultTitle").textContent = "Sổ câu sai đã sạch!";
-      $("#resultBadge").innerHTML = icon("trophy");
+      $("#resultBadge").innerHTML = mascot("trophy");
       $("#resultBadge").classList.remove("is-low");
       wbEl.innerHTML = icon("check-circle", "i-sm") + "Chúc mừng! Bạn đã sửa hết " + cleared + " câu từng làm sai";
     } else if (cleared) {
@@ -1252,7 +1206,7 @@
 
     show("result");
     beep("end");
-    if (wbAll || (cleared && acc >= 75)) setTimeout(function () { celebrate($("#resultBadge")); }, 350);
+    if (wbAll || acc >= 90) setTimeout(function () { celebrate($("#resultBadge")); }, 350);
     game = null;
   }
 
@@ -1544,7 +1498,7 @@
     var list = wrongList();
     $("#wbBar").hidden = !list.length;
     if (!list.length) {
-      $("#wbList").innerHTML = '<div class="empty"><span class="mode-icon tone-green">' + icon("check-circle") + "</span><h3>Sổ câu sai đang trống</h3><p>Các câu bạn trả lời sai ở mọi chế độ sẽ được ghi vào đây, Làm lại đúng một lần là câu đó được gỡ khỏi sổ.</p></div>";
+      $("#wbList").innerHTML = '<div class="empty">' + mascot("trophy", "empty-mascot") + "<h3>Sổ câu sai đang trống</h3><p>Các câu bạn trả lời sai ở mọi chế độ sẽ được ghi vào đây. Làm lại đúng một lần là câu đó được gỡ khỏi sổ.</p></div>";
       return;
     }
     var n = Math.min(20, list.length);

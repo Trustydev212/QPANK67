@@ -102,6 +102,7 @@
           <p class="onb-sub">Ôn luyện trắc nghiệm Giáo dục Quốc phòng và An ninh: luyện tập, thi thử và thử thách sinh tồn.</p>
         </div>
         <form class="card onb-form" id="nameForm" novalidate>
+          <img class="mascot onb-mascot" src="assets/mascot-hello.webp" alt="" width="240" height="240" decoding="async">
           <label class="field-label" for="nameInput">Tên hiển thị trên bảng xếp hạng</label>
           <div class="field">
             <svg class="i field-icon"><use href="#i-user"/></svg>
@@ -208,7 +209,7 @@
       <main class="scroll setup-body">
         <h2 class="section-title">Chọn chủ đề</h2>
         <div class="topics" id="topicList" role="radiogroup" aria-label="Chủ đề"></div>
-        <p class="setup-hint" id="setupHint" hidden></p>
+        <div class="setup-hint card" id="setupHint" hidden><span class="setup-mascot" id="setupMascot"></span><p id="setupHintText"></p></div>
         <label class="switch-row card" id="shuffleRow">
           <span class="switch-text"><span class="mode-name">Xáo trộn đáp án</span><span class="mode-desc">Thứ tự các phương án thay đổi mỗi lần.</span></span>
           <input type="checkbox" class="switch" id="shuffleToggle" checked>
@@ -263,7 +264,6 @@
         <button class="btn btn-primary btn-block" id="nextBtn" type="button" hidden><span id="nextLabel">Câu tiếp theo</span><svg class="i"><use href="#i-arrow-right"/></svg></button>
       </footer>
       <div class="float-points" id="floatPoints" aria-hidden="true"></div>
-      <div class="heat" id="heat" aria-hidden="true"></div>
     </section>
 
 
