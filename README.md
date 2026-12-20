@@ -1,4 +1,4 @@
-# Ôn luyện Quốc phòng – An ninh (Học phần 1)
+# Ôn luyện Quốc phòng – An ninh
 
 Ứng dụng web trắc nghiệm tối ưu cho điện thoại. Không cần cài đặt, mở bằng trình duyệt là dùng được; có thể "Thêm vào màn hình chính" để dùng như app.
 
@@ -6,7 +6,7 @@
 - **Học thông minh**: lặp lại ngắt quãng (10 phút → 1 → 3 → 7 → 21 ngày). Ưu tiên câu hay sai, câu đến hạn ôn; câu sai được hỏi lại trong buổi học. Đúng 3 lần liên tiếp là "đã thuộc". Câu đang sai nằm trong **Sổ câu sai**; làm lại đúng một lần là được gỡ khỏi sổ.
   Trước khi chọn, người học báo **Chắc chắn** hay **Đoán thử**: đoán trúng chưa tính là thuộc, chắc chắn mà sai được đánh dấu "Chắc mà sai" và hỏi lại sớm.
 - **Soi bẫy**: mỗi câu chỉ còn 2 phương án, gồm đáp án đúng và phương án nhiễu giống nó nhất (tự tính bằng độ trùng chữ). Chọn xong hiện ngay chữ khác nhau; trả lời đúng thì tự sang câu sau.
-- **Học phần**: chọn ở thẻ đầu trang chủ. Hiện có Học phần I; thêm học phần khác bằng file `js/questions-hp2.js` (…hp3, hp4) theo mẫu trong `js/questions.js`. Bảng xếp hạng hiện chỉ tính Học phần I.
+- **Học phần**: chọn ở thẻ đầu trang chủ. Học phần I (223 câu) và II (126 câu, `js/questions-hp2.js`) là trắc nghiệm, mỗi câu có lời giải vì sao đúng/sai trong `js/explanations.js`. Học phần III là ôn vấn đáp (8 đề, 16 câu, `js/oral-hp3.js`): tự trả lời thành tiếng, mở đáp án mẫu rồi tự chấm. Bảng xếp hạng Thi thử/Sinh tồn chỉ tính Học phần I.
 - **Hiệu ứng chuỗi**: ảnh lửa động 2.5D (assets/fire-1/2/3.webp, nền trong suốt), 3 cấp: cam từ 2 câu, cam rực từ 5 câu, lửa xanh từ 10 câu. Prompt tạo asset lửa động và linh vật: [docs/asset-prompts.md](docs/asset-prompts.md). Hiệu ứng bật mặc định; người chơi có thể chọn Nhẹ hoặc Tắt trong Cài đặt.
 - **Lưu bộ đang làm dở**: mọi lượt Luyện tập, Học thông minh, Soi bẫy được lưu sau mỗi câu. Lỡ tải lại trang hay tắt app thì mở lại là vào đúng câu đang làm (trong 12 giờ). Bộ từ 11 câu trở lên còn có thẻ “Đang làm dở” ở trang chủ sau khi bấm “Lưu và thoát”. Thi thử và Sinh tồn không lưu vì tính giờ và xếp hạng.
 - **Đã thuộc / đang nhớ**: đúng 1–2 lần là “đang nhớ”, đúng 3 lần liên tiếp qua các lần ôn mới là “đã thuộc”; trang chủ và màn kết quả hiện cả hai.
