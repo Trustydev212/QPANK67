@@ -8,7 +8,8 @@
 - **Soi bẫy**: mỗi câu chỉ còn 2 phương án, gồm đáp án đúng và phương án nhiễu giống nó nhất (tự tính bằng độ trùng chữ). Chọn xong hiện ngay chữ khác nhau; trả lời đúng thì tự sang câu sau.
 - **Học phần**: chọn ở thẻ đầu trang chủ. Hiện có Học phần I; thêm học phần khác bằng file `js/questions-hp2.js` (…hp3, hp4) theo mẫu trong `js/questions.js`. Bảng xếp hạng hiện chỉ tính Học phần I.
 - **Hiệu ứng chuỗi**: ảnh lửa động 2.5D (assets/fire-1/2/3.webp, nền trong suốt), 3 cấp: cam từ 2 câu, cam rực từ 5 câu, lửa xanh từ 10 câu. Prompt tạo asset lửa động và linh vật: [docs/asset-prompts.md](docs/asset-prompts.md). Hiệu ứng bật mặc định; người chơi có thể chọn Nhẹ hoặc Tắt trong Cài đặt.
-- **Lưu bộ đang làm dở**: Luyện tập, Học thông minh và Soi bẫy từ 11 câu trở lên (gồm bộ 20 câu và “Tất cả”) tự lưu sau mỗi câu (kể cả khi tắt app). Trang chủ hiện thẻ “Đang làm dở” để làm tiếp đúng câu, đúng thứ tự đáp án và điểm. Thi thử và Sinh tồn không lưu vì tính giờ và xếp hạng.
+- **Lưu bộ đang làm dở**: mọi lượt Luyện tập, Học thông minh, Soi bẫy được lưu sau mỗi câu. Lỡ tải lại trang hay tắt app thì mở lại là vào đúng câu đang làm (trong 12 giờ). Bộ từ 11 câu trở lên còn có thẻ “Đang làm dở” ở trang chủ sau khi bấm “Lưu và thoát”. Thi thử và Sinh tồn không lưu vì tính giờ và xếp hạng.
+- **Đã thuộc / đang nhớ**: đúng 1–2 lần là “đang nhớ”, đúng 3 lần liên tiếp qua các lần ôn mới là “đã thuộc”; trang chủ và màn kết quả hiện cả hai.
 - **Cẩm nang học** (js/guide.js): cách học bảy bước, ý chính và khung nhớ từng chủ đề, các cặp dễ nhầm, bảng số liệu. Trong Học thông minh và Luyện tập có nút “Gợi ý cách nghĩ” theo dạng câu hỏi (vị trí, nhiệm vụ, nội dung, giải pháp…), chỉ gợi hướng suy nghĩ, không lộ đáp án.
 - **Luyện tập**: chọn chủ đề và số câu, không tính giờ, có đáp án đúng sau mỗi câu.
 - **Thi thử**: 30 câu ngẫu nhiên, 30 giây/câu, trả lời nhanh và liên tiếp đúng được thưởng điểm. Có xếp hạng.

@@ -1101,3 +1101,9 @@ details[open] > summary .g-chev, details[open] > summary .qhint-chev { transform
 
 .result-redo { display: flex; align-items: center; justify-content: center; gap: 6px; margin: -4px 0 12px; font-size: 13px; color: var(--text-3); text-align: center; text-wrap: pretty; }
 .result-redo .i { flex: none; }
+
+/* Learn card: solid = đã thuộc, light = đang nhớ */
+.mode .mastery-bar { display: flex; }
+.mode .mastery-fill { flex: none; border-radius: 0; }
+.mode .mastery-fill:first-child { border-radius: 99px 0 0 99px; }
+.mastery-learning { background: color-mix(in srgb, var(--gold) 45%, transparent) !important; }

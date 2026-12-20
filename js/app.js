@@ -21,7 +21,7 @@
     { id: "skip", label: "Bỏ qua", icon: "skip", color: "var(--red)", uses: 1 }
   ];
   var LB_MAX = 50;
-  var KEYS = { player: "qpan.player", settings: "qpan.settings", lb: "qpan.lb.", stats: "qpan.stats", prefs: "qpan.prefs", mastery: "qpan.mastery", run: "qpan.run" };
+  var KEYS = { player: "qpan.player", settings: "qpan.settings", lb: "qpan.lb.", stats: "qpan.stats", prefs: "qpan.prefs", mastery: "qpan.mastery", run: "qpan.run", live: "qpan.live" };
   var LETTERS = "ABCDEF";
   // Học phần (TT 05/2020/TT-BGDĐT). A module is available as soon as its question file is loaded.
   var MODULES = [
@@ -443,12 +443,13 @@
     return m;
   }
   function masterySummary(pool) {
-    var now = Date.now(), s = { total: pool.length, mastered: 0, seen: 0, due: 0, weak: 0 };
+    var now = Date.now(), s = { total: pool.length, mastered: 0, learning: 0, seen: 0, due: 0, weak: 0 };
     pool.forEach(function (q) {
       var m = mastery[q.id];
       if (!m || !m.n) return;
       s.seen++;
       if (m.b >= MASTERED_BOX) s.mastered++;
+      else if (m.b > 0) s.learning++;
       if (m.b === 0) s.weak++;
       else if (m.d <= now) s.due++;
     });
@@ -523,7 +524,8 @@
     $("#wrongDesc").textContent = wb.length ? wb.length + " câu cần ôn lại" : "Chưa có câu sai nào";
     var ms = masterySummary(BANK);
     $("#learnFill").style.width = (ms.total ? ms.mastered / ms.total * 100 : 0) + "%";
-    $("#learnTxt").textContent = "Đã thuộc " + ms.mastered + "/" + ms.total + (ms.weak + ms.due ? " · " + (ms.weak + ms.due) + " câu cần ôn" : "");
+    $("#learnFill2").style.width = (ms.total ? ms.learning / ms.total * 100 : 0) + "%";
+    $("#learnTxt").textContent = "Đã thuộc " + ms.mastered + "/" + ms.total + (ms.learning ? " · đang nhớ " + ms.learning : "") + (ms.weak + ms.due ? " · " + (ms.weak + ms.due) + " cần ôn" : "");
     $("#bankInfo").textContent = "Học phần " + moduleOf(prefs.module).num + " · " + BANK.length + " câu hỏi · " + TOPICS.length + " chủ đề · TT 05/2020/TT-BGDĐT";
     var md = moduleOf(prefs.module);
     $("#hpNum").textContent = md.num;
@@ -559,7 +561,7 @@
     $("#shuffleRow").hidden = learn;
     $("#setupHint").hidden = !learn;
     $("#setupMascot").innerHTML = learn ? mascot(trapMode ? "scan" : "study") : "";
-    $("#setupHintText").textContent = trapMode ? "Mỗi câu chỉ còn 2 phương án: đáp án đúng và phương án bẫy giống nó nhất, thường chỉ khác vài chữ. Chọn xong sẽ thấy ngay chữ khác nhau. Câu dạng “Cả A và B” vẫn giữ đủ phương án." : "Trước khi chọn, cho biết bạn chắc chắn hay chỉ đoán. Đoán trúng chưa tính là thuộc, chắc chắn mà sai sẽ được đánh dấu bẫy và hỏi lại sớm. Câu đúng được hẹn ôn sau 10 phút, 1, 3, 7 rồi 21 ngày.";
+    $("#setupHintText").textContent = trapMode ? "Mỗi câu chỉ còn 2 phương án: đáp án đúng và phương án bẫy giống nó nhất, thường chỉ khác vài chữ. Chọn xong sẽ thấy ngay chữ khác nhau. Câu dạng “Cả A và B” vẫn giữ đủ phương án." : "Trước khi chọn, cho biết bạn chắc chắn hay chỉ đoán. Đoán trúng chưa tính là thuộc, chắc chắn mà sai sẽ được đánh dấu bẫy và hỏi lại sớm. Câu đúng được hẹn ôn sau 10 phút, 1, 3, 7 rồi 21 ngày. Đúng 1–2 lần là “đang nhớ”, đúng 3 lần liên tiếp qua các lần ôn mới tính là “đã thuộc”.";
     $("#setupModule").textContent = "Học phần " + moduleOf(prefs.module).num + " · Chọn chủ đề";
     var items = [{ id: "all", short: "Trộn tất cả chủ đề", name: "Ngẫu nhiên mọi chủ đề", icon: "grid", tone: "gold" }].concat(TOPICS);
     $("#topicList").innerHTML = items.map(function (t) {
@@ -646,7 +648,7 @@
         icon: "alert", tone: "gold", title: "Bạn đang làm dở một bộ",
         body: "<p>" + esc(runLabel(saved)) + ", đã tới câu " + Math.min(saved.i + 1, saved.qs.length) + "/" + saved.qs.length + ". Bắt đầu bộ mới sẽ thay thế tiến độ này.</p>",
         actions: [
-          { label: "Làm tiếp bộ cũ", cls: "btn-primary", onClick: resumeRun },
+          { label: "Làm tiếp bộ cũ", cls: "btn-primary", onClick: function () { resumeRun(); } },
           { label: "Bắt đầu bộ mới", cls: "btn-ghost", onClick: function () { opts.replaceOk = true; startGame(mode, pool, opts); } }
         ]
       });
@@ -659,7 +661,7 @@
       mode: mode, cfg: cfg, qs: qs, i: 0, score: 0, streak: 0, bestStreak: 0,
       lives: cfg.lives, locked: false, deadline: 0, limit: cfg.timer, startedAt: Date.now(),
       boost: false, shield: false, opts: opts, finished: false, conf: "sure",
-      masteredBefore: mode === "learn" ? masterySummary(topicPool(opts.topic || "all")).mastered : 0,
+      masteredBefore: SAVE_MODES[mode] ? masterySummary(topicPool(opts.topic || "all")).mastered : 0,
       ranked: !!cfg.ranked && prefs.module === "hp1",
       size0: qs.length, module: prefs.module,
       pu: {}
@@ -670,18 +672,24 @@
    * Save and resume long runs (Luyện tập, Học thông minh, Soi bẫy with more than SAVE_MIN questions).
    * Thi thử and Sinh tồn are timed and ranked, so they are never saved.
    * ------------------------------------------------------------------ */
-  var SAVE_MODES = { practice: 1, learn: 1, trap: 1 }, SAVE_MIN = 10, saveSoon = 0;
-  function canSave(g) { return !!(g && !g.finished && SAVE_MODES[g.mode] && g.size0 > SAVE_MIN); }
-  function loadRun() {
-    var r = Store.get(KEYS.run, null);
-    return r && r.v === 1 && r.qs && r.qs.length && MODES[r.mode] ? r : null;
-  }
+  var SAVE_MODES = { practice: 1, learn: 1, trap: 1 }, SAVE_MIN = 10, saveSoon = 0, LIVE_TTL = 12 * 3600 * 1000;
+  // canTrack: any Luyện tập / Học thông minh / Soi bẫy run survives a reload. canSave: long runs also get the home card.
+  function canTrack(g) { return !!(g && !g.finished && SAVE_MODES[g.mode]); }
+  function canSave(g) { return canTrack(g) && g.size0 > SAVE_MIN; }
+  function validRun(r) { return r && r.v === 1 && r.qs && r.qs.length && MODES[r.mode] ? r : null; }
+  function loadRun() { return validRun(Store.get(KEYS.run, null)); }
   function clearRun() { Store.set(KEYS.run, null); }
+  function clearLive() { Store.set(KEYS.live, null); }
   function saveRun() {
-    if (!canSave(game)) return;
+    if (!canTrack(game)) return;
     var idx = game.locked ? game.i + 1 : game.i;
-    if (idx >= game.qs.length) { clearRun(); return; }
-    Store.set(KEYS.run, {
+    if (idx >= game.qs.length) { if (canSave(game)) clearRun(); clearLive(); return; }
+    var snap = snapshot(idx);
+    if (canSave(game)) Store.set(KEYS.run, snap);
+    if (current === "quiz") Store.set(KEYS.live, snap);
+  }
+  function snapshot(idx) {
+    return ({
       v: 1, mode: game.mode, module: game.module, opts: game.opts, i: idx, score: game.score, streak: game.streak,
       bestStreak: game.bestStreak, cleared: game.cleared || 0, startedAt: game.startedAt, size0: game.size0,
       masteredBefore: game.masteredBefore, savedAt: Date.now(),
@@ -705,8 +713,8 @@
     if (h < 24) return h + " giờ trước";
     return Math.round(h / 24) + " ngày trước";
   }
-  function resumeRun() {
-    var r = loadRun();
+  function resumeRun(given, quiet) {
+    var r = validRun(given) || loadRun();
     if (!r) { renderHome(); return; }
     var byId = {};
     ALL_BANK.forEach(function (q) { byId[q.id] = q; });
@@ -718,7 +726,7 @@
       for (var k in s) if (k !== "id") q[k] = s[k];
       return q;
     });
-    if (!ok || r.i >= qs.length) { clearRun(); toast("Bộ câu hỏi đã được cập nhật nên không thể làm tiếp. Hãy bắt đầu bộ mới."); renderHome(); return; }
+    if (!ok || r.i >= qs.length) { clearRun(); clearLive(); toast("Bộ câu hỏi đã được cập nhật nên không thể làm tiếp. Hãy bắt đầu bộ mới."); renderHome(); return; }
     if (r.module && r.module !== prefs.module && moduleCount(r.module)) setModule(r.module);
     var cfg = MODES[r.mode];
     beginGame({
@@ -728,7 +736,7 @@
       masteredBefore: r.masteredBefore || 0, ranked: false, size0: r.size0 || qs.length, module: r.module || prefs.module,
       pu: {}
     });
-    toast("Tiếp tục từ câu " + (r.i + 1) + "/" + qs.length);
+    toast(quiet ? "Đã mở lại bài đang làm" : "Tiếp tục từ câu " + (r.i + 1) + "/" + qs.length);
   }
   function renderResume() {
     var r = loadRun(), card = $("#resumeCard");
@@ -740,7 +748,7 @@
     var md = r.module && r.module !== prefs.module ? " · Học phần " + moduleOf(r.module).num : "";
     $("#resumeMeta").textContent = "Đã làm " + done + "/" + r.qs.length + " câu · " + agoText(r.savedAt) + md;
   }
-  $("#resumeBtn").addEventListener("click", resumeRun);
+  $("#resumeBtn").addEventListener("click", function () { resumeRun(); });
   $("#resumeDrop").addEventListener("click", function () {
     var r = loadRun(); if (!r) return;
     openModal({
@@ -760,7 +768,6 @@
     game = g;
     var cfg = g.cfg;
     POWERUPS.forEach(function (p) { game.pu[p.id] = cfg.powerups ? p.uses : 0; });
-    if (canSave(game)) saveRun();
 
     $("#hudLives").hidden = !cfg.lives;
     $("#timer").hidden = !cfg.timer;
@@ -768,6 +775,7 @@
     $("#progress").setAttribute("aria-valuemax", String(g.qs.length));
     show("quiz");
     renderQuestion();
+    if (canTrack(game)) saveRun(); else clearLive();
   }
 
   function renderHud() {
@@ -1275,7 +1283,7 @@
         body: "<p>Tiến độ được lưu tới câu " + at + "/" + game.qs.length + ". Lần sau bấm <strong>Làm tiếp</strong> ở trang chủ để học tiếp đúng chỗ này.</p>",
         actions: [
           { label: "Tiếp tục làm bài", cls: "btn-primary", onClick: resume },
-          { label: "Lưu và thoát", cls: "btn-ghost", onClick: function () { saveRun(); game = null; show("home"); } }
+          { label: "Lưu và thoát", cls: "btn-ghost", onClick: function () { saveRun(); clearLive(); game = null; show("home"); } }
         ],
         onDismiss: resume
       });
@@ -1286,7 +1294,7 @@
       body: "<p>Tiến độ lượt này sẽ không được lưu" + (game.ranked ? " và không lên bảng xếp hạng" : "") + ".</p>",
       actions: [
         { label: "Tiếp tục làm bài", cls: "btn-primary", onClick: resume },
-        { label: "Thoát", cls: "btn-ghost", onClick: function () { game = null; show("home"); } }
+        { label: "Thoát", cls: "btn-ghost", onClick: function () { clearLive(); game = null; show("home"); } }
       ],
       onDismiss: resume
     });
@@ -1316,6 +1324,7 @@
   function finish() {
     stopTimer();
     if (canSave(game)) clearRun();
+    clearLive();
     game.finished = true;
     var answered = game.qs.filter(function (q) { return q.picked !== null; });
     var correct = answered.filter(function (q) { return q.correct; }).length;
@@ -1374,11 +1383,11 @@
     $("#rStreak").textContent = game.bestStreak;
 
     var rk = $("#resultRank");
-    if (game.mode === "learn") {
+    if (SAVE_MODES[game.mode] && !game.opts.fromWrong) {
       var after = masterySummary(topicPool(game.opts.topic || "all"));
       var gainedM = Math.max(0, after.mastered - game.masteredBefore);
       rk.hidden = false;
-      rk.innerHTML = icon("lightbulb", "i-sm") + "Đã thuộc " + after.mastered + "/" + after.total + " câu" + (gainedM ? " (+" + gainedM + " hôm nay)" : "");
+      rk.innerHTML = icon("lightbulb", "i-sm") + "<span>Đã thuộc " + after.mastered + "/" + after.total + (gainedM ? " (+" + gainedM + ")" : "") + (after.learning ? " · đang nhớ " + after.learning : "") + "</span>";
     } else if (rank) {
       rk.hidden = false;
       rk.innerHTML = icon("trophy", "i-sm") + (isBest ? "Kỷ lục mới · " : "") + "Hạng " + rank + " trên bảng " + game.cfg.label;
@@ -1814,6 +1823,11 @@
 
   if (player && player.name && !validateName(player.name)) show("home");
   else { player = null; show("onboarding"); }
+  (function () {
+    var lv = validRun(Store.get(KEYS.live, null));
+    if (player && lv && Date.now() - (lv.savedAt || 0) < LIVE_TTL) resumeRun(lv, true);
+    else clearLive();
+  })();
   if (player) setTimeout(Online.flush, 1500);
   window.addEventListener("online", function () { if (player) Online.flush(); });
 
