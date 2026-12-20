@@ -2251,7 +2251,7 @@
         '<span class="greet-kicker">Tiểu&nbsp;đội&nbsp;6 · Lớp&nbsp;19 · Tiểu&nbsp;đoàn&nbsp;4</span>' +
         '<h3 class="greet-title">Chúc các đồng chí hoàn thành tốt học phần!</h3>' +
         '<p class="greet-msg">Chào <strong>' + name + "</strong>! Mỗi ngày ôn một chút, đến hôm thi bước vào thật vững vàng. Cả tiểu đội chúc bạn đạt kết quả thật cao.</p>" +
-        '<div class="greet-sign">' + icon("shield-check", "i-sm") + "<span><b>Khóa 67 · K22</b><br><span class='nw'>Trường Đại học FPT</span> <span class='nw'>Campus Cần Thơ</span></span></div>" +
+        '<div class="greet-sign"><span class="greet-sign-rule">' + icon("shield-check", "i-sm") + "</span><b>Khóa 67 · K22</b><span><span class='nw'>Trường Đại học FPT</span> · <span class='nw'>Campus Cần Thơ</span></span></div>" +
         "</div>",
       actions: [{ label: "Vào ôn thôi", cls: "btn-primary", icon: "arrow-right" }]
     });
