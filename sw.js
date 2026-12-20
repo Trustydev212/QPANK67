@@ -1,5 +1,5 @@
 /* Offline cache: network-first for pages, cache-first for static assets. Bump VERSION on every release. */
-var VERSION = "qpan-v19";
+var VERSION = "qpan-v22";
 var ASSETS = ["./", "index.html", "css/style.css", "js/config.js", "js/questions.js", "js/explanations.js", "js/guide.js", "js/app.js", "assets/logo.png", "assets/favicon.png", "assets/fire-1.webp", "assets/fire-2.webp", "assets/fire-3.webp", "assets/mascot-hello.webp", "assets/mascot-fire.webp", "assets/mascot-scan.webp", "assets/mascot-trophy.webp", "assets/mascot-study.webp", "assets/mascot-sad.webp", "manifest.webmanifest"];
 
 self.addEventListener("install", function (e) {
@@ -13,8 +13,8 @@ self.addEventListener("activate", function (e) {
 self.addEventListener("fetch", function (e) {
   var req = e.request;
   if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
-  // Network first so new questions/fixes show up right away; fall back to cache offline.
-  e.respondWith(fetch(req).then(function (res) {
+  // Network first and revalidate with the server (skips the 10-minute browser cache) so fixes show up right away; cache is the offline fallback.
+  e.respondWith(fetch(req, { cache: "no-cache" }).then(function (res) {
     if (res && res.ok) { var copy = res.clone(); caches.open(VERSION).then(function (c) { c.put(req, copy); }); }
     return res;
   }).catch(function () {

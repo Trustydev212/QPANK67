@@ -670,7 +670,7 @@
    * Save and resume long runs (Luyện tập, Học thông minh, Soi bẫy with more than SAVE_MIN questions).
    * Thi thử and Sinh tồn are timed and ranked, so they are never saved.
    * ------------------------------------------------------------------ */
-  var SAVE_MODES = { practice: 1, learn: 1, trap: 1 }, SAVE_MIN = 20, saveSoon = 0;
+  var SAVE_MODES = { practice: 1, learn: 1, trap: 1 }, SAVE_MIN = 10, saveSoon = 0;
   function canSave(g) { return !!(g && !g.finished && SAVE_MODES[g.mode] && g.size0 > SAVE_MIN); }
   function loadRun() {
     var r = Store.get(KEYS.run, null);
@@ -811,7 +811,10 @@
     var total = game.qs.length;
     game.locked = false;
 
-    $("#counter").textContent = game.mode === "survival" ? "Câu " + (game.i + 1) : (game.i + 1) + "/" + total;
+    // Re-asked questions (learn, trap) do not count as new ones: the counter follows the original set.
+    var base = 0, seen = 0;
+    game.qs.forEach(function (q, k) { if (!q.again) { base++; if (k <= game.i) seen++; } });
+    $("#counter").textContent = game.mode === "survival" ? "Câu " + (game.i + 1) : seen + "/" + base;
     $("#progressFill").style.width = (game.i / total * 100) + "%";
     $("#progress").setAttribute("aria-valuenow", String(game.i));
     var t = TOPIC_MAP[cq.src.topic];
@@ -1317,6 +1320,14 @@
     var answered = game.qs.filter(function (q) { return q.picked !== null; });
     var correct = answered.filter(function (q) { return q.correct; }).length;
     var total = game.mode === "survival" ? answered.length : game.qs.length;
+    // Learn and trap re-ask missed questions; score the result on first attempts so 20 questions read as 20.
+    var firsts = game.qs.filter(function (q) { return !q.again; });
+    var redos = game.qs.filter(function (q) { return q.again && q.picked !== null; });
+    var firstTry = firsts.length < game.qs.length;
+    if (firstTry) {
+      correct = firsts.filter(function (q) { return q.correct; }).length;
+      total = firsts.length;
+    }
     var acc = total ? Math.round(correct / total * 100) : 0;
 
     var st = getStats();
@@ -1352,6 +1363,13 @@
     $("#resultBadge").classList.toggle("is-low", low);
     $("#resultScore").textContent = fmt(game.score);
     $("#rCorrect").textContent = correct + "/" + total;
+    $("#rCorrectLbl").textContent = firstTry ? "Đúng lần đầu" : "Câu đúng";
+    var rd = $("#resultRedo");
+    rd.hidden = !redos.length;
+    if (redos.length) {
+      var fixedN = redos.filter(function (q) { return q.correct; }).length;
+      rd.innerHTML = icon("rotate", "i-sm") + "<span>" + total + " câu, cộng " + redos.length + " lượt hỏi lại câu đã sai · làm lại đúng " + fixedN + "/" + redos.length + "</span>";
+    }
     $("#rAcc").textContent = acc + "%";
     $("#rStreak").textContent = game.bestStreak;
 

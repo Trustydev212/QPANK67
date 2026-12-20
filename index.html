@@ -172,6 +172,11 @@
               <span class="tool-name">Soi bẫy <span class="tag tag-new">Mới</span></span>
               <span class="tool-desc">Phân biệt 2 phương án na ná nhau</span>
             </button>
+            <button class="card tool" type="button" id="openWrong">
+              <span class="mode-icon tone-red"><svg class="i"><use href="#i-notebook"/></svg></span>
+              <span class="tool-name">Sổ câu sai <span class="badge" id="wrongBadge" hidden>0</span></span>
+              <span class="tool-desc" id="wrongDesc">Các câu bạn hay trả lời sai</span>
+            </button>
             <button class="card tool tool-wide" type="button" id="openGuide">
               <span class="mode-icon tone-gold"><svg class="i"><use href="#i-lightbulb"/></svg></span>
               <span class="tool-body">
@@ -179,11 +184,6 @@
                 <span class="tool-desc">Ý chính, khung nhớ, chỗ dễ nhầm và bảng số liệu từng chủ đề</span>
               </span>
               <svg class="i muted"><use href="#i-chevron-right"/></svg>
-            </button>
-            <button class="card tool" type="button" id="openWrong">
-              <span class="mode-icon tone-red"><svg class="i"><use href="#i-notebook"/></svg></span>
-              <span class="tool-name">Sổ câu sai <span class="badge" id="wrongBadge" hidden>0</span></span>
-              <span class="tool-desc" id="wrongDesc">Các câu bạn hay trả lời sai</span>
             </button>
           </div>
           <button class="mode card" type="button" data-mode="practice">
@@ -341,10 +341,11 @@
           <p class="result-rank result-wb" id="resultWb" hidden></p>
         </div>
         <div class="stats card">
-          <div class="stat"><span class="stat-val" id="rCorrect">0/0</span><span class="stat-lbl">Câu đúng</span></div>
+          <div class="stat"><span class="stat-val" id="rCorrect">0/0</span><span class="stat-lbl" id="rCorrectLbl">Câu đúng</span></div>
           <div class="stat"><span class="stat-val" id="rAcc">0%</span><span class="stat-lbl">Chính xác</span></div>
           <div class="stat"><span class="stat-val" id="rStreak">0</span><span class="stat-lbl">Chuỗi dài nhất</span></div>
         </div>
+        <p class="result-redo" id="resultRedo" hidden></p>
         <div class="result-actions">
           <button class="btn btn-primary btn-block" id="againBtn" type="button"><svg class="i"><use href="#i-rotate"/></svg><span>Chơi lại</span></button>
           <div class="btn-row">

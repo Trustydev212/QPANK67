@@ -1089,3 +1089,15 @@ details[open] > summary .g-chev, details[open] > summary .qhint-chev { transform
 .resume-go { flex: 1; min-height: 44px; }
 .resume-drop { flex: none; min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: transparent; color: var(--text-3); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
 .resume-drop:active { background: var(--surface-2); }
+
+/* Home learn card: progress bar on its own line so a long status never squeezes it */
+.mode .mastery { flex-direction: column; align-items: stretch; gap: 5px; }
+.mode .mastery-bar { flex: none; width: 100%; }
+.mode .mastery-txt { white-space: normal; line-height: 1.4; }
+/* Gradient streak chips: paint under the 1px transparent border too, otherwise the gradient tiles and leaves a thin seam at the edges */
+.hud-combo.t2, .hud-combo.t3 { background-origin: border-box; background-clip: border-box; border-color: transparent; }
+.hud-combo.t3 { box-shadow: 0 0 0 1.5px rgba(147, 220, 255, .8), 0 4px 18px rgba(56, 189, 248, .5); }
+@keyframes combo-pulse { 50% { box-shadow: 0 0 0 1.5px rgba(186, 230, 253, 1), 0 4px 24px rgba(56, 189, 248, .8); } }
+
+.result-redo { display: flex; align-items: center; justify-content: center; gap: 6px; margin: -4px 0 12px; font-size: 13px; color: var(--text-3); text-align: center; text-wrap: pretty; }
+.result-redo .i { flex: none; }
