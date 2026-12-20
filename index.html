@@ -159,6 +159,14 @@
               <span class="tool-name">Soi bẫy <span class="tag tag-new">Mới</span></span>
               <span class="tool-desc">Phân biệt 2 phương án na ná nhau</span>
             </button>
+            <button class="card tool tool-wide" type="button" id="openGuide">
+              <span class="mode-icon tone-gold"><svg class="i"><use href="#i-lightbulb"/></svg></span>
+              <span class="tool-body">
+                <span class="tool-name">Cẩm nang học</span>
+                <span class="tool-desc">Ý chính, khung nhớ, chỗ dễ nhầm và bảng số liệu từng chủ đề</span>
+              </span>
+              <svg class="i muted"><use href="#i-chevron-right"/></svg>
+            </button>
             <button class="card tool" type="button" id="openWrong">
               <span class="mode-icon tone-red"><svg class="i"><use href="#i-notebook"/></svg></span>
               <span class="tool-name">Sổ câu sai <span class="badge" id="wrongBadge" hidden>0</span></span>
@@ -253,6 +261,10 @@
         <div class="q-meta"><span class="chip" id="qTopic">Chủ đề</span><span class="chip chip-again" id="againChip" hidden><svg class="i i-xs"><use href="#i-rotate"/></svg>Hỏi lại</span><span class="chip chip-boost" id="boostChip" hidden><svg class="i i-xs"><use href="#i-zap"/></svg>x2 điểm</span><span class="chip chip-shield" id="shieldChip" hidden><svg class="i i-xs"><use href="#i-shield"/></svg>Khiên</span><button type="button" class="chip chip-btn" id="reportBtn" aria-label="Báo lỗi câu hỏi này"><svg class="i i-xs"><use href="#i-flag"/></svg>Báo lỗi</button></div>
         <h2 class="q-text" id="qText" tabindex="-1"></h2>
         <p class="trap-hint" id="trapHint" hidden></p>
+        <details class="qhint" id="qHint" hidden>
+          <summary><svg class="i i-sm"><use href="#i-lightbulb"/></svg><span>Gợi ý cách nghĩ</span><span class="qhint-type" id="qHintType"></span><svg class="i i-xs qhint-chev"><use href="#i-chevron-right"/></svg></summary>
+          <p id="qHintText"></p>
+        </details>
         <div class="conf" id="conf" hidden>
           <span class="conf-lbl">Bạn có chắc không?</span>
           <div class="seg seg-sm conf-seg" role="radiogroup" aria-label="Mức chắc chắn">
@@ -273,6 +285,22 @@
 
 
     <!-- WRONG BOOK -->
+    <section class="screen" data-screen="guide" hidden>
+      <header class="topbar">
+        <button class="icon-btn" type="button" data-nav="home" aria-label="Quay lại"><svg class="i"><use href="#i-chevron-left"/></svg></button>
+        <h1 class="topbar-title">Cẩm nang học</h1>
+        <span class="icon-btn-spacer"></span>
+      </header>
+      <div class="guide-tabs">
+        <div class="seg" id="guideSeg" role="tablist">
+          <button type="button" role="tab" data-gtab="method" class="is-active">Cách học</button>
+          <button type="button" role="tab" data-gtab="topics">Chủ đề</button>
+          <button type="button" role="tab" data-gtab="numbers">Số liệu</button>
+        </div>
+      </div>
+      <main class="scroll" id="guideBody"></main>
+    </section>
+
     <section class="screen" data-screen="wrongbook" hidden>
       <header class="topbar">
         <button class="icon-btn" type="button" data-nav="home" aria-label="Quay lại"><svg class="i"><use href="#i-chevron-left"/></svg></button>
@@ -368,6 +396,7 @@
   <script src="js/config.js"></script>
   <script src="js/questions.js"></script>
   <script src="js/explanations.js"></script>
+  <script src="js/guide.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

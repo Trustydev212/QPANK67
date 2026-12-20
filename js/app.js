@@ -150,10 +150,10 @@
   /* ------------------------------------------------------------------
    * Theme, sound, haptics
    * ------------------------------------------------------------------ */
-  // Effects level: full, lite (no motion-heavy extras) or off. Follows "reduce motion" until the player picks one.
+  // Effects level: full (default), lite (no motion-heavy extras) or off, chosen in Cài đặt.
   function fxLevel() {
     if (settings.fx === "full" || settings.fx === "lite" || settings.fx === "off") return settings.fx;
-    return window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches ? "lite" : "full";
+    return "full"; // on by default; players turn it down in Cài đặt
   }
   function applyFx() {
     document.documentElement.setAttribute("data-fx", fxLevel());
@@ -274,7 +274,7 @@
     history.pushState({ app: 2 }, "");
     if (modalOpen) { if ($("#modal").dataset.dismissible !== "0") closeModal(false); return; }
     if (current === "quiz") confirmQuit();
-    else if (current === "wrongbook") show("home");
+    else if (current === "wrongbook" || current === "guide") show("home");
     else if (current === "review") show("result");
     else if (current === "leaderboard") show(lbFrom);
     else if (current === "setup" || current === "result") show("home");
@@ -714,6 +714,10 @@
     clearTimeout(autoNext);
     setConf("sure");
     $("#conf").hidden = game.mode !== "learn";
+    var hint = qHintFor(cq.src.q), hb = $("#qHint");
+    hb.hidden = !hint || (game.mode !== "learn" && game.mode !== "practice");
+    hb.open = false;
+    if (hint) { $("#qHintType").textContent = hint.t; $("#qHintText").textContent = hint.d; }
     var th = $("#trapHint");
     th.hidden = game.mode !== "trap";
     if (game.mode === "trap") th.innerHTML = icon("scan", "i-sm") + "<span>" + (cq.trap && cq.trap.all ? "Câu dạng “Cả…”: kiểm tra từng phương án trước khi chọn" : "Hai phương án gần như giống nhau. Soi kỹ từng chữ!") + "</span>";
@@ -1067,7 +1071,14 @@
       var r = el.getBoundingClientRect();
       if (r.width && r.right > right) { right = r.right; top = r.top + r.height / 2; }
     });
-    if (right) { f.style.left = Math.round(right - scrRect.left + 8) + "px"; f.style.top = Math.round(top - scrRect.top) + "px"; }
+    if (right) {
+      var left = right - scrRect.left + 8, y = top - scrRect.top;
+      f.style.left = Math.round(left) + "px"; f.style.top = Math.round(y) + "px";
+      // Narrow screens: no room after the chips, so tuck it under the right edge of the HUD row instead.
+      var w = f.offsetWidth, limit = scrRect.width - 6, tm = $("#timer");
+      if (tm && !tm.hidden) limit = Math.min(limit, tm.getBoundingClientRect().left - scrRect.left - 6);
+      if (left + w > limit) { f.style.left = Math.round(Math.max(6, limit - w)) + "px"; f.style.top = Math.round(y + 26) + "px"; }
+    }
     f.classList.remove("go"); void f.offsetWidth; f.classList.add("go");
   }
 
@@ -1563,6 +1574,80 @@
       }).join("");
   }
   $("#openWrong").addEventListener("click", function () { renderWrongBook(); show("wrongbook"); });
+
+  /* ------------------------------------------------------------------
+   * Cẩm nang học (js/guide.js): cách học, khung nhớ từng chủ đề, bảng số liệu
+   * ------------------------------------------------------------------ */
+  var GUIDE = window.QPAN_GUIDE || null;
+  var QTYPES = GUIDE ? GUIDE.qtypes.map(function (x) { return { re: new RegExp(x.re, "i"), t: x.t, d: x.d }; }) : [];
+  function qHintFor(text) {
+    if (!GUIDE) return null;
+    for (var i = 0; i < QTYPES.length; i++) if (QTYPES[i].re.test(text)) return QTYPES[i];
+    return GUIDE.fallback;
+  }
+  var guideTab = "method", guideOpen = null;
+  function renderGuide() {
+    $$("#guideSeg button").forEach(function (b) { var on = b.getAttribute("data-gtab") === guideTab; b.classList.toggle("is-active", on); b.setAttribute("aria-selected", String(on)); });
+    var html = "";
+    if (!GUIDE) html = '<div class="empty"><h3>Chưa có cẩm nang</h3></div>';
+    else if (guideTab === "method") {
+      html = '<div class="card g-intro">' + mascot("study", "g-mascot") + "<p>Ôn để <strong>hiểu và nhớ lâu</strong>, không phải để học vẹt. Bảy thói quen dưới đây giúp bạn học ít mà chắc.</p></div>" +
+        '<ol class="g-steps">' + GUIDE.method.map(function (m, i) {
+          return '<li class="card g-step"><span class="g-step-num">' + (i + 1) + '</span><div><h3>' + esc(m.t) + "</h3><p>" + esc(m.d) + "</p></div></li>";
+        }).join("") + "</ol>" +
+        '<h2 class="section-title">Gợi ý theo dạng câu hỏi</h2><div class="card g-types">' +
+        GUIDE.qtypes.map(function (q) { return '<details class="g-type"><summary>' + esc(q.t) + icon("chevron-right", "i-xs g-chev") + "</summary><p>" + esc(q.d) + "</p></details>"; }).join("") + "</div>" +
+        '<p class="foot-note">Trong Học thông minh và Luyện tập, bấm “Gợi ý cách nghĩ” dưới câu hỏi để xem gợi ý cho đúng dạng câu đó.</p>';
+    } else if (guideTab === "topics") {
+      var list = TOPICS.filter(function (t) { return GUIDE.topics[t.id]; });
+      if (!list.length) html = '<div class="empty"><h3>Học phần này chưa có cẩm nang</h3><p>Cẩm nang sẽ được bổ sung cùng câu hỏi.</p></div>';
+      html += list.map(function (t) {
+        var g = GUIDE.topics[t.id], n = topicCount(t.id);
+        var nums = GUIDE.numbers.filter(function (x) { return x.topic === t.id; });
+        return '<details class="card g-topic" data-topic="' + t.id + '"' + (guideOpen === t.id ? " open" : "") + ">" +
+          '<summary><span class="mode-icon tone-' + t.tone + '">' + icon(t.icon) + '</span><span class="g-topic-name"><strong>' + esc(t.short) + "</strong><span>" + esc(t.name) + '</span></span>' + icon("chevron-right", "i-sm g-chev") + "</summary>" +
+          '<div class="g-topic-body">' +
+          '<div class="g-core"><span class="fb-label">' + icon("lightbulb", "i-sm") + "Ý chính</span><p>" + esc(g.core) + "</p></div>" +
+          '<div class="fb-label">' + icon("layers", "i-sm") + 'Khung nhớ</div><ul class="g-frames">' +
+          g.frames.map(function (f) { return "<li><strong>" + esc(f.t) + "</strong><span>" + esc(f.d) + "</span></li>"; }).join("") + "</ul>" +
+          (g.confuse && g.confuse.length ? '<div class="fb-label">' + icon("alert", "i-sm") + 'Dễ nhầm</div>' + g.confuse.map(function (c) {
+            return '<div class="g-pair"><div class="g-pair-row"><span>' + esc(c.a) + '</span><span class="g-vs">khác</span><span>' + esc(c.b) + '</span></div><p>' + esc(c.tip) + "</p></div>";
+          }).join("") : "") +
+          (nums.length ? '<div class="fb-label">' + icon("list", "i-sm") + 'Con số cần nhớ</div><div class="g-nums">' + nums.map(numRow).join("") + "</div>" : "") +
+          '<button type="button" class="btn btn-primary g-learn" data-learn="' + t.id + '">' + icon("lightbulb") + "<span>Học " + n + " câu chủ đề này</span></button>" +
+          "</div></details>";
+      }).join("");
+    } else {
+      var ids = {}; TOPICS.forEach(function (t) { ids[t.id] = 1; });
+      var rows = GUIDE.numbers.filter(function (x) { return ids[x.topic]; });
+      html = rows.length ? '<p class="g-lead">Đừng học số trơn. Đọc kỹ phần mô tả: số nào cũng gắn với một danh sách bạn có thể kể tên.</p><div class="card g-nums">' + rows.map(numRow).join("") + "</div>"
+        : '<div class="empty"><h3>Chưa có số liệu cho học phần này</h3></div>';
+    }
+    $("#guideBody").innerHTML = html;
+  }
+  function numRow(x) {
+    var t = TOPIC_MAP[x.topic];
+    return '<div class="g-num"><span class="g-num-v">' + esc(x.v) + '</span><span class="g-num-d">' + esc(x.d) + (t ? '<em>' + esc(t.short) + "</em>" : "") + "</span></div>";
+  }
+  $("#openGuide").addEventListener("click", function () { renderGuide(); show("guide"); });
+  $("#guideSeg").addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    guideTab = b.getAttribute("data-gtab"); renderGuide(); $("#guideBody").scrollTop = 0;
+  });
+  $("#guideBody").addEventListener("toggle", function (e) {
+    var d = e.target;
+    if (!d.classList || !d.classList.contains("g-topic")) return;
+    if (d.open) {
+      guideOpen = d.getAttribute("data-topic");
+      $$("#guideBody .g-topic[open]").forEach(function (x) { if (x !== d) x.open = false; });
+      setTimeout(function () { d.scrollIntoView({ block: "start", behavior: "smooth" }); }, 30);
+    } else if (guideOpen === d.getAttribute("data-topic")) guideOpen = null;
+  }, true);
+  $("#guideBody").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-learn]"); if (!b) return;
+    prefs.topic = b.getAttribute("data-learn"); Store.set(KEYS.prefs, prefs);
+    setupMode = "learn"; renderSetup(); show("setup");
+  });
   function startWrongQuiz() {
     var list = wrongList().slice(0, 20);
     if (!list.length) { renderWrongBook(); show("wrongbook"); return; }
