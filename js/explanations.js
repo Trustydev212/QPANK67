@@ -918,7 +918,7 @@ Object.assign(window.QPAN_EXPLAIN, {
 "k": "4 tổ chức chống phá"
 },
 "tnb-15": {
-"w": "Lưu ý: ô đáp án của câu này trong đề cương để trống. Theo giáo trình, nội dung cơ bản là xuyên tạc lịch sử, đòi chủ quyền cho người Khơme (“Khơme Crôm”) ở Tây Nam Bộ; các ý khác là hệ quả đi kèm.",
+"w": "Theo giáo trình, nội dung cơ bản là xuyên tạc lịch sử, đòi chủ quyền cho người Khơme (“Khơme Crôm”) ở Tây Nam Bộ; các ý khác là hệ quả đi kèm.",
 "x": {
 "B": "Là hệ quả, không phải nội dung cơ bản.",
 "C": "Là hệ quả, không phải nội dung cơ bản.",
