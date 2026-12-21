@@ -164,7 +164,7 @@ window.QPAN_ORAL.hp3 = [
        "- Khẩu lệnh: “Mang súng - MANG” có dự lệnh và động lệnh, “mang súng” là dự lệnh, “MANG” là động lệnh.",
        "- Động tác: Khi nghe dứt động lệnh “MANG”, làm 3 cử động.",
        "+ Cử động 1: Tay phải đưa súng lên phía trước, súng dọc theo chính giữa thân người, cách thân người 20 cm (tính ở ngực), khâu đeo dây súng ngang vai, mặt súng quay sang phải, cánh tay trên tay phải khép sát người, đồng thời tay trái bắt ốp lót tay, trên thước ngắm (dưới tay phải).",
-       "+ Cử động 2: Tay phải rời khỏi ốp lót tay về nắm chắc dây, súng cách khâu đeo ở nòng súng 30 cm, kéo căng vào người (ngón tay cái dọc theo bên trong dây súng, 4 ngón cái khép lại nắm ở bên ngoài) đồng thời tay trái xoay mặt súng ra phía trước (đối với súng có khâu đeo ở má báng súng không phải xoay mặt súng ra phía trước).",
+       "+ Cử động 2: Tay phải rời khỏi ốp lót tay về nắm chắc dây, súng cách khâu đeo ở nòng súng 30 cm, kéo căng vào người (ngón tay cái dọc theo bên trong dây súng, 4 ngón con khép lại nắm ở bên ngoài) đồng thời tay trái xoay mặt súng ra phía trước (đối với súng có khâu đeo ở má báng súng không phải xoay mặt súng ra phía trước).",
        "+ Cử động 3: Dùng sức đẩy của tay trái và sức xoay của tay phải nhanh chóng đưa súng ra phía sau, quàng dây súng vào vai phải, cánh tay trên của tay phải khép sát sườn, giữ cho súng nằm dọc theo thân người. Nòng súng hướng lên trên, mép trên ngón tay trỏ cao ngang mép trên nắp túi áo ngực, tay trái đưa về thành tư thế đứng nghiêm.",
        "b) Động tác xuống súng.",
        "- Khẩu lệnh: “Xuống súng - XUỐNG” có dự lệnh và động lệnh. “Xuống súng” là dự lệnh, “XUỐNG” là động lệnh.",
@@ -229,14 +229,14 @@ window.QPAN_ORAL.hp3 = [
        "- Khẩu lệnh: “ĐEO SÚNG”, chỉ có động lệnh, không có dự lệnh.",
        "- Động tác: Khi nghe dứt động lệnh “ĐEO SÚNG”, làm 3 cử động.",
        "+ Cử động 1: Tay phải vuốt nhẹ theo dây súng đưa về nắm ốp lót tay, đưa súng lên phía trước, cách thân người 20 cm. Mũi súng hơi chếch sang trái, mặt súng quay sang phải, khâu đeo dây súng cao ngang vai trái. Đồng thời tay trái nắm tay súng dưới thước ngắm, ngón út sát tay kéo khóa nòng.",
-       "+ Cử động 2: Tay phải rời ốp lót tay chuyển về nắm chính giữa súng, lòng bàn tay úp vào trong người (ngón cái nắm dọc phía trong dây súng, bốn ngón con khép lại nắm ngoài dây súng), kéo căng dây súng sang bên phải, đồng thời dung cùi tay phải đưa vào giữa súng và dây súng, súng nằm chếch trước người, vòng cò ở khoảng thắt lưng. Phối hợp hai tay đưa súng qua đầu quàng vào cổ, tay phải luồn vào giữa giữa súng và dây súng. Súng nằm chếch trước ngực từ trái sang phải, mặt súng quay lên trên. Tay phải chuyển nắm ốp lót tay trên, tay trái rời thân súng đưa về nắm dây súng trên vai trái.",
+       "+ Cử động 2: Tay phải rời ốp lót tay chuyển về nắm chính giữa súng, lòng bàn tay úp vào trong người (ngón cái nắm dọc phía trong dây súng, bốn ngón con khép lại nắm ngoài dây súng), kéo căng dây súng sang bên phải, đồng thời dùng cùi tay phải đưa vào giữa súng và dây súng, súng nằm chếch trước người, vòng cò ở khoảng thắt lưng. Phối hợp hai tay đưa súng qua đầu quàng vào cổ, tay phải luồn vào giữa súng và dây súng. Súng nằm chếch trước ngực từ trái sang phải, mặt súng quay lên trên. Tay phải chuyển nắm ốp lót tay trên, tay trái rời thân súng đưa về nắm dây súng trên vai trái.",
        "+ Cử động 3: Phối hợp hai tay đưa súng sang phải về sau. Súng nằm chếch sau lưng từ trái sang phải, mũi súng hướng chếch xuống dưới, hai tay đưa về thành tư thế đứng nghiêm.",
        "b) Động tác xuống súng (về tư thế mang súng)",
        "- Khẩu lệnh: “MANG SÚNG”, chỉ có động lệnh, không có dự lệnh.",
        "- Động tác: Khi nghe dứt động lệnh “MANG SÚNG”, làm 3 cử động.",
        "+ Cử động 1: Tay phải đưa về sau nắm ốp lót tay trên, tay trái đưa lên nắm dây súng trên vai trái hơi nâng lên.",
        "+ Cử động 2: Tay trái đưa súng từ sau lưng qua phải về trước, súng nằm chếch trước ngực từ trái sang phải.",
-       "+ Cử động 3: Phối hợp hai tay nhấc súng lên, đưa qua đầu, quàng dây súng vào vai phải thành tư thế mang súng, tay phải rời ốp lót tay đưa lên nắm dây súng (ngón trỏ cao ngang mép trên túi áo ngực, tay trái đưa về thành tư thế đứng nghiêm mang súng."
+       "+ Cử động 3: Phối hợp hai tay nhấc súng lên, đưa qua đầu, quàng dây súng vào vai phải thành tư thế mang súng, tay phải rời ốp lót tay đưa lên nắm dây súng (ngón trỏ cao ngang mép trên túi áo ngực), tay trái đưa về thành tư thế đứng nghiêm mang súng."
       ]
      }
     ]
@@ -295,7 +295,7 @@ window.QPAN_ORAL.hp3 = [
        "a) Động tác treo súng (khi ở tư thế mang súng)",
        "- Khẩu lệnh: “TREO SÚNG”, chỉ có động lệnh, không có dự lệnh.",
        "- Động tác: Khi nghe dứt động lệnh “TREO SÚNG”, làm 3 cử động:",
-       "+ Cử động 1: Tay phải vuốt nhẹ theo dây súng, đưa về nắm ốp lót tay đưa súng về phía trước, cách người 20cm. Mũi súng chếch sang trái. Đồng thời tay phải nắm thân súng dưới thước ngắm, ngón út sát tay kéo bệ khóa nòng.",
+       "+ Cử động 1: Tay phải vuốt nhẹ theo dây súng, đưa về nắm ốp lót tay đưa súng về phía trước, cách người 20cm. Mũi súng chếch sang trái. Đồng thời tay trái nắm thân súng dưới thước ngắm, ngón út sát tay kéo bệ khóa nòng.",
        "+ Cử động 2: Tay phải rời ốp lót tay về nắm chính giữa dây súng (ngón cái dọc bên trong dây súng bốn ngón con khép lại ở phía ngoài), kéo căng sang phải, dùng cùi tay phải đưa vào giữa súng và dây súng, súng nằm chếch trước người.",
        "+ Cử động 3: Phối hợp hai tay nhấc dây súng qua đầu quàng vào cổ, đồng thời tay phải luồn qua giữa thân súng và dây súng rồi đưa về nắm cổ báng súng ngón cái bên trong, bốn ngón con khép lại nắm bên ngoài (hổ khẩu tay sát hộp khóa nòng). Cánh tay phải mở tự nhiên. Súng nằm chếch trước ngực 45⁰ từ trái sang phải, mặt súng hướng lên trên, tay kéo khóa nòng nằm chính giữa hàng khuy áo, vòng cò ở giữa thắt lưng, tay trái đưa về thành tư thế đứng nghiêm.",
        "b) Động tác xuống súng (về tư thế mang súng)",
