@@ -401,6 +401,7 @@
   on("#settingsBtn", "click", openSettings);
 
   function openModules() {
+    if (!prefs.hpSeen) { prefs.hpSeen = 1; Store.set(KEYS.prefs, prefs); var hs = $("#hpSwitch"); if (hs) hs.classList.remove("is-hint"); }
     var rows = MODULES.map(function (m) {
       var n = moduleAvail(m.id), on = m.id === prefs.module, oral = !moduleCount(m.id) && n;
       var topics = DATA.topics.filter(function (t) { return t.module === m.id; }).length;
@@ -823,6 +824,7 @@
     $("#hpNum").textContent = md.num;
     $("#hpKicker").textContent = "Học phần " + md.num + (window.innerWidth >= 400 ? " · " + md.kind : "");
     $("#hpName").textContent = md.name;
+    $("#hpSwitch").classList.toggle("is-hint", !prefs.hpSeen);
     var oral = !BANK.length && oralTotal(prefs.module) > 0;
     $('[data-screen="home"]').classList.toggle("is-oral", oral);
     $("#oralHome").hidden = !oral;
