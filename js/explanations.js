@@ -348,3 +348,690 @@ window.QPAN_EXPLAIN = {"cd4-1":{"w":"Tiềm lực quốc phòng – an ninh có 
 "tp-25":{"w":"Giáo trình nêu nguyên nhân ở tầm quản lý nhà nước: công tác quản lý nhà nước về an ninh, trật tự còn bộc lộ nhiều sơ hở, tạo kẽ hở cho tội phạm. Trách nhiệm quản lý thuộc Nhà nước nói chung, không quy riêng cho một ngành hay gia đình, nhà trường.","x":{"A":"Quy trách nhiệm riêng cho ngành Công an là sai chủ thể; quản lý an ninh, trật tự là của Nhà nước.","B":"“Giáo dục của nhà trường còn ít” là cách nói tự chế, không phải tên nguyên nhân trong giáo trình.","D":"Chỉ nói gia đình, không phải nguyên nhân về quản lý được giáo trình nêu."},"k":"Quản lý NHÀ NƯỚC về ANTT còn sơ hở (không phải chỉ Công an)"},
 "tp-26":{"w":"Cả ba đều là nguyên nhân giáo trình nêu: phong trào quần chúng đấu tranh chống tội phạm chưa mạnh, cơ quan chức năng còn yếu kém, và hệ thống pháp luật chưa hoàn thiện. Đây là nhóm nguyên nhân thuộc công tác phòng chống, nên chọn D.","x":{"A":"Đúng nhưng chỉ là một nguyên nhân (phía quần chúng), bỏ sót cơ quan chức năng và pháp luật.","B":"Đúng nhưng chỉ là một nguyên nhân (phía cơ quan chức năng), bỏ sót hai ý còn lại.","C":"Đúng nhưng chỉ là một nguyên nhân (pháp luật), bỏ sót quần chúng và cơ quan chức năng."},"k":"Dân chưa mạnh + Cơ quan yếu + Luật chưa đủ = cả ba"},
 "attt-1":{"w":"Định nghĩa đầy đủ có 3 phần: (1) là an toàn kỹ thuật cho hoạt động của cơ sở hạ tầng thông tin, (2) gồm an toàn phần cứng, phần mềm theo tiêu chuẩn Nhà nước, (3) duy trì tính bí mật, toàn vẹn, sẵn sàng của thông tin trong lưu trữ, xử lý và truyền dẫn trên mạng. Chỉ B có đủ cả ba.","x":{"A":"Thiếu cụm “là an toàn kỹ thuật” và thiếu phạm vi “trong lưu trữ, xử lý và truyền dẫn trên mạng”.","C":"Thiếu hẳn phần duy trì tính bí mật, toàn vẹn, sẵn sàng của thông tin.","D":"Thiếu phần an toàn phần cứng, phần mềm theo tiêu chuẩn kỹ thuật do Nhà nước ban hành."},"k":"Chọn ý dài nhất, đủ 3 phần: kỹ thuật + phần cứng/mềm + bí mật–toàn vẹn–sẵn sàng"}};
+/* Học phần II, câu 128–203 của đề cương */
+Object.assign(window.QPAN_EXPLAIN, {
+"attt-2": {
+"w": "Định nghĩa đủ gồm hai vế: bảo vệ cả “thông tin, hệ thống thông tin” trên mạng, và mục đích “bảo đảm tính nguyên vẹn, bảo mật, khả dụng của thông tin”. Chỉ C có đủ hai vế.",
+"x": {
+"A": "Mở đầu bằng “phòng ngừa và bảo vệ hệ thống thông tin”, thiếu đối tượng “thông tin”.",
+"B": "Thiếu mục đích “bảo đảm tính nguyên vẹn, bảo mật, khả dụng”.",
+"D": "Thiếu “hệ thống thông tin”, chỉ còn “thông tin”."
+},
+"k": "Thông tin + hệ thống thông tin + nguyên vẹn–bảo mật–khả dụng"
+},
+"attt-3": {
+"w": "Định nghĩa đủ có 3 ý: dùng thành tựu “khoa học – kỹ thuật và công nghệ hiện đại”, “làm công cụ, phương tiện”, phạm tội “cố ý hoặc vô ý, gây nguy hiểm cho xã hội”. A có đủ cả ba.",
+"x": {
+"B": "Thiếu “cố ý hoặc vô ý, gây nguy hiểm cho xã hội”.",
+"C": "Thiếu “khoa học – kỹ thuật”, chỉ còn “công nghệ hiện đại”.",
+"D": "Thiếu “làm công cụ, phương tiện” và “gây nguy hiểm cho xã hội”."
+},
+"k": "KH–KT + công nghệ · công cụ, phương tiện · cố ý/vô ý, nguy hiểm"
+},
+"attt-4": {
+"w": "Chủ thể loại tội phạm này thường có trình độ học vấn, chuyên môn cao, thủ đoạn rất tinh vi và hành động khó phát hiện. Cả ba đặc điểm cùng đúng.",
+"x": {
+"A": "Đúng nhưng mới là một ý; đề chọn phương án gộp đủ các ý.",
+"B": "Đúng nhưng mới là một ý; đề chọn phương án gộp đủ các ý.",
+"C": "Đúng nhưng mới là một ý; đề chọn phương án gộp đủ các ý."
+},
+"k": "Giỏi + tinh vi + khó phát hiện = cả 3"
+},
+"attt-5": {
+"w": "Câu đúng phải đủ ba ý: diễn biến phức tạp; nhiều cơ sở có nguy cơ bị tấn công, phá hoại hạ tầng mạng; ảnh hưởng tới an ninh quốc gia. C là phương án đầy đủ nhất.",
+"x": {
+"A": "Thiếu ý “phá hoại hạ tầng mạng” và “ảnh hưởng tới an ninh quốc gia”.",
+"B": "Quá ngắn, thiếu ý nhiều cơ sở có nguy cơ bị tấn công.",
+"D": "Thiếu ý “tồn tại nhiều cơ sở gây nguy cơ bị tấn công, phá hoại”."
+},
+"k": "Chọn câu dài nhất: phức tạp + nguy cơ tấn công + an ninh quốc gia"
+},
+"attt-6": {
+"w": "Theo đề cương, thuật ngữ SPAM (thư rác) xuất hiện năm 1978, gắn với bức thư quảng cáo hàng loạt đầu tiên gửi qua mạng ARPANET.",
+"x": {
+"A": "Sớm hơn mốc đề cương 10 năm.",
+"C": "Muộn hơn mốc 1978.",
+"D": "Muộn hơn mốc 1978."
+},
+"k": "SPAM: 1978 (7-8)"
+},
+"attt-7": {
+"w": "Tin giả được tạo bằng nhiều hình thức: giả hình (ảnh ghép), giả tiếng (giọng nói giả) và giả video (deepfake). Cả ba đều đúng.",
+"x": {
+"A": "Đúng nhưng mới là một ý; đề chọn phương án gộp đủ các ý.",
+"B": "Đúng nhưng mới là một ý; đề chọn phương án gộp đủ các ý.",
+"C": "Đúng nhưng mới là một ý; đề chọn phương án gộp đủ các ý."
+},
+"k": "Hình + tiếng + video = cả 3"
+},
+"attt-8": {
+"w": "Bộ luật Hình sự 2015 được sửa đổi, bổ sung bằng luật Quốc hội thông qua ngày 20/6/2017, có hiệu lực từ 01/01/2018 (vì thế hay gọi “BLHS 2015, sửa đổi 2017”).",
+"x": {
+"A": "Lệch một năm so với mốc sửa đổi 2017.",
+"C": "Sai ngày thông qua và ngày hiệu lực.",
+"D": "Lệch một năm, sửa đổi là năm 2017."
+},
+"k": "“Sửa đổi 2017” → thông qua 20/6/2017, hiệu lực 01/01/2018"
+},
+"attt-9": {
+"w": "Bộ luật Hình sự 2015 có 26 chương và 426 điều.",
+"x": {
+"B": "Đảo số: 462 thay cho 426.",
+"C": "Sai số chương (27).",
+"D": "Sai cả số chương và số điều."
+},
+"k": "26 chương – 426 điều (hai số đều có “26”)"
+},
+"attt-10": {
+"w": "Mục 2 Chương XXI Bộ luật Hình sự gồm 10 điều (từ Điều 285 đến Điều 294) về tội phạm trong lĩnh vực công nghệ thông tin, mạng viễn thông.",
+"x": {
+"A": "Không đúng số lượng đề cương nêu.",
+"B": "Không đúng số lượng đề cương nêu.",
+"D": "Không đúng số lượng đề cương nêu."
+},
+"k": "Điều 285 → 294 = 10 điều"
+},
+"attt-11": {
+"w": "Luật An toàn thông tin mạng 2015 có 8 chương, 54 điều.",
+"x": {
+"A": "Đúng 8 chương nhưng sai số điều (56).",
+"B": "Đúng 54 điều nhưng sai số chương (9).",
+"C": "Sai cả số chương và số điều."
+},
+"k": "ATTT 2015: 8 chương – 54 điều"
+},
+"attt-12": {
+"w": "Luật An ninh mạng 2018 có 7 chương, 43 điều.",
+"x": {
+"A": "Không đúng số lượng đề cương nêu.",
+"C": "Không đúng số lượng đề cương nêu.",
+"D": "Không đúng số lượng đề cương nêu."
+},
+"k": "ANM 2018: 7 chương – 43 điều"
+},
+"attt-13": {
+"w": "Luật An ninh mạng 2018 có 7 chương, 43 điều.",
+"x": {
+"A": "Không đúng số lượng đề cương nêu.",
+"B": "Không đúng số lượng đề cương nêu.",
+"C": "Không đúng số lượng đề cương nêu."
+},
+"k": "ANM 2018: 7 chương – 43 điều"
+},
+"attt-14": {
+"w": "Đề cương nêu 5 biện pháp. Bốn biện pháp đầu: (1) giáo dục nhận thức về chủ quyền quốc gia, lợi ích và nguy hại từ không gian mạng; (2) tuyên truyền pháp luật về quản lý không gian mạng; (3) bồi dưỡng kỹ năng nhận diện âm mưu, thủ đoạn tấn công mạng; (4) nâng cao ý thức phòng tránh, tự vệ, khắc phục hậu quả khi bị tấn công.",
+"x": {
+"A": "Không đúng số lượng đề cương nêu.",
+"B": "Không đúng số lượng đề cương nêu.",
+"D": "Không đúng số lượng đề cương nêu."
+},
+"k": "5 biện pháp: Giáo dục – Tuyên truyền – Bồi dưỡng – Tự vệ – …"
+},
+"attt-15": {
+"w": "Lực lượng chuyên trách bảo vệ an ninh mạng gồm cả ba: Cục An ninh mạng (Bộ Công an), Bộ Tư lệnh Tác chiến không gian mạng (Bộ Quốc phòng) và lực lượng bảo vệ an ninh mạng tại bộ, ngành, địa phương.",
+"x": {
+"A": "Đúng nhưng mới là một ý; đề chọn phương án gộp đủ các ý.",
+"B": "Đúng nhưng mới là một ý; đề chọn phương án gộp đủ các ý.",
+"C": "Đúng nhưng mới là một ý; đề chọn phương án gộp đủ các ý."
+},
+"k": "Công an + Quân đội + bộ, ngành = cả 3"
+},
+"attt-16": {
+"w": "Biện pháp thứ nhất là giáo dục nâng cao nhận thức về cả ba thứ: chủ quyền quốc gia, lợi ích và sự nguy hại đến từ không gian mạng. A là bản đầy đủ.",
+"x": {
+"B": "Thiếu “bảo vệ chủ quyền quốc gia”.",
+"C": "Thiếu “các lợi ích và sự nguy hại”.",
+"D": "Thiếu “giáo dục” và “chủ quyền quốc gia”."
+},
+"k": "BP1 = Giáo dục: chủ quyền + lợi ích + nguy hại"
+},
+"attt-17": {
+"w": "Có hai thủ đoạn: quét IP, cổng (port) để xâm nhập trực tiếp camera; và cài phần mềm gián điệp biến camera thành mạng Botnet để tấn công DDoS. Cả hai đều đúng.",
+"x": {
+"A": "Đúng nhưng mới là một thủ đoạn.",
+"B": "Đúng nhưng mới là một thủ đoạn.",
+"D": "Cả hai thủ đoạn đều có thật."
+},
+"k": "Quét IP/Port + Botnet DDoS = cả 2 đúng"
+},
+"attt-18": {
+"w": "Quan niệm hiện nay mở rộng lãnh thổ, chủ quyền quốc gia ra cả không gian mạng: đất liền, hải đảo, vùng biển, vùng trời và lãnh thổ, chủ quyền không gian mạng.",
+"x": {
+"A": "Quan niệm truyền thống, thiếu không gian mạng.",
+"B": "Chỉ có không gian mạng, thiếu lãnh thổ truyền thống.",
+"D": "C là quan niệm đúng."
+},
+"k": "Đất – đảo – biển – trời + không gian mạng"
+},
+"attt-19": {
+"w": "Lãnh thổ không gian mạng là bộ phận hợp thành lãnh thổ quốc gia, là nơi xác định biên giới mạng và thực thi chủ quyền quốc gia trên không gian mạng. Cả ba ý cùng đúng.",
+"x": {
+"A": "Đúng nhưng mới là một ý; đề chọn phương án gộp đủ các ý.",
+"B": "Đúng nhưng mới là một ý; đề chọn phương án gộp đủ các ý.",
+"C": "Đúng nhưng mới là một ý; đề chọn phương án gộp đủ các ý."
+},
+"k": "Bộ phận lãnh thổ + biên giới mạng + thực thi chủ quyền"
+},
+"attt-20": {
+"w": "Theo đề cương, thủ đoạn chiếm đoạt tài khoản mạng xã hội là dùng Trojan, Keylog (phần mềm ghi lại phím gõ) để lấy cắp mật khẩu.",
+"x": {
+"B": "Tạo tin giả là thủ đoạn tung tin, không phải chiếm tài khoản.",
+"C": "Cuộc gọi giọng robot là thủ đoạn lừa đảo qua điện thoại.",
+"D": "Đề cương không chọn; cắt ghép ảnh dùng để lừa đảo, bôi nhọ."
+},
+"k": "Chiếm tài khoản ← Trojan, Keylog"
+},
+"attt-21": {
+"w": "Luật An ninh mạng 2018 hướng tới cả ba mục đích: bảo vệ người dùng hợp pháp; làm thất bại hoạt động dùng không gian mạng xâm phạm an ninh quốc gia; ứng phó tấn công, khủng bố, chiến tranh mạng.",
+"x": {
+"A": "Đúng nhưng mới là một ý; đề chọn phương án gộp đủ các ý.",
+"B": "Đúng nhưng mới là một ý; đề chọn phương án gộp đủ các ý.",
+"C": "Đúng nhưng mới là một ý; đề chọn phương án gộp đủ các ý."
+},
+"k": "Người dùng + an ninh quốc gia + tấn công mạng = tất cả"
+},
+"attt-22": {
+"w": "Biện pháp thứ 2 là tuyên truyền, phổ biến, giáo dục pháp luật về quản lý không gian mạng.",
+"x": {
+"B": "Không phải câu chữ của biện pháp nào trong đề cương.",
+"C": "Đây là mục đích của Luật An ninh mạng, không phải biện pháp thứ 2.",
+"D": "Gần với biện pháp thứ nhất (giáo dục nhận thức)."
+},
+"k": "BP1 Giáo dục → BP2 Tuyên truyền pháp luật"
+},
+"attt-23": {
+"w": "Biện pháp thứ 3 là bồi dưỡng kỹ năng nhận diện âm mưu, thủ đoạn tấn công mạng. Thứ tự: 1 Giáo dục nhận thức, 2 Tuyên truyền pháp luật, 3 Bồi dưỡng kỹ năng nhận diện, 4 Tự vệ, khắc phục hậu quả.",
+"x": {
+"A": "Đây là biện pháp thứ 1.",
+"B": "Đây là biện pháp thứ 2.",
+"D": "Đây là biện pháp thứ 4."
+},
+"k": "1 Giáo dục · 2 Tuyên truyền · 3 Nhận diện · 4 Tự vệ"
+},
+"attt-24": {
+"w": "Biện pháp thứ 4 là nâng cao ý thức phòng tránh, tự vệ, dùng biện pháp kỹ thuật khắc phục hậu quả khi bị tấn công. Thứ tự: 1 Giáo dục, 2 Tuyên truyền, 3 Nhận diện, 4 Tự vệ.",
+"x": {
+"A": "Đây là biện pháp thứ 1.",
+"B": "Đây là biện pháp thứ 2.",
+"C": "Đây là biện pháp thứ 3."
+},
+"k": "1 Giáo dục · 2 Tuyên truyền · 3 Nhận diện · 4 Tự vệ"
+},
+"attt-25": {
+"w": "Trách nhiệm của sinh viên gồm cả ba: nhận thức đúng pháp luật về an ninh mạng; tuyên truyền cho mọi người; chủ động phát hiện, ngăn chặn, đấu tranh với vi phạm.",
+"x": {
+"A": "Đúng nhưng mới là một ý; đề chọn phương án gộp đủ các ý.",
+"B": "Đúng nhưng mới là một ý; đề chọn phương án gộp đủ các ý.",
+"C": "Đúng nhưng mới là một ý; đề chọn phương án gộp đủ các ý."
+},
+"k": "Nhận thức + Tuyên truyền + Đấu tranh = cả 3"
+},
+"antt-1": {
+"w": "An ninh phi truyền thống là an ninh do các yếu tố phi chính trị, phi quân sự gây ra (môi trường, dịch bệnh, khủng bố, tội phạm xuyên quốc gia…), khác với an ninh truyền thống gắn với chính trị, quân sự.",
+"x": {
+"A": "Quá chung, an ninh truyền thống cũng ảnh hưởng mọi mặt.",
+"B": "Đây là hậu quả có thể có, không phải định nghĩa.",
+"C": "Thế lực thù địch là mối đe dọa an ninh truyền thống."
+},
+"k": "Phi truyền thống = phi chính trị, phi quân sự"
+},
+"antt-2": {
+"w": "Mối đe dọa phi truyền thống (dịch bệnh, biến đổi khí hậu, tội phạm mạng…) vượt qua biên giới, nên an ninh phi truyền thống là loại hình “an ninh xuyên quốc gia”.",
+"x": {
+"A": "Bẫy chữ: “an toàn” chứ không phải “an ninh”.",
+"B": "Trái bản chất xuyên biên giới.",
+"D": "Không phải thuật ngữ của bài."
+},
+"k": "AN NINH (không phải an toàn) XUYÊN quốc gia"
+},
+"antt-3": {
+"w": "Khái niệm an ninh phi truyền thống mới xuất hiện trong vài thập niên gần đây, gắn với toàn cầu hóa và sự phát triển khoa học, công nghệ.",
+"x": {
+"A": "Quá sớm so với khái niệm này.",
+"B": "Thời kỳ đó an ninh chủ yếu vẫn là an ninh quân sự.",
+"C": "Không gắn với mốc lịch sử Việt Nam."
+},
+"k": "Mới: vài thập niên gần đây"
+},
+"antt-4": {
+"w": "Sự phát triển của khoa học và công nghệ (nói chung, trên toàn thế giới) là một bối cảnh làm nảy sinh các mối đe dọa phi truyền thống như tội phạm mạng, ô nhiễm.",
+"x": {
+"B": "Ngược lại với bối cảnh thực tế.",
+"C": "Bị giới hạn “một số quốc gia”, đề cương không giới hạn.",
+"D": "Bị giới hạn “các nước tư bản”, đề cương không giới hạn."
+},
+"k": "KH–CN phát triển (không giới hạn nước nào)"
+},
+"antt-5": {
+"w": "Mối đe dọa phi truyền thống gồm cả hai loại: có bạo lực (khủng bố, cướp biển…) và phi bạo lực (dịch bệnh, biến đổi khí hậu…).",
+"x": {
+"B": "Chữ “chỉ” làm sai, thiếu loại phi bạo lực.",
+"C": "Chữ “chỉ” làm sai, thiếu loại bạo lực.",
+"D": "Phủ nhận cả hai loại, sai."
+},
+"k": "Hai loại: bạo lực + phi bạo lực"
+},
+"antt-6": {
+"w": "Phi truyền thống và truyền thống là cặp đối lập nhưng tác động qua lại, có thể chuyển hóa cho nhau. Vì vậy vế đúng là “với các mối đe dọa an ninh truyền thống”.",
+"x": {
+"B": "Đổi đuôi thành “khu vực”, sai cặp khái niệm.",
+"C": "Đổi đuôi thành “quốc tế”, sai cặp khái niệm.",
+"D": "Đổi đuôi thành “an ninh, quốc phòng”, sai cặp khái niệm."
+},
+"k": "Phi truyền thống ↔ truyền thống"
+},
+"antt-7": {
+"w": "Hai loại an ninh có thể chuyển hóa lẫn nhau theo cả hai chiều. Ví dụ tranh chấp nguồn nước (phi truyền thống) có thể dẫn tới xung đột vũ trang (truyền thống), và ngược lại.",
+"x": {
+"A": "Chỉ một chiều, thiếu chiều ngược lại.",
+"B": "Chỉ một chiều, thiếu chiều ngược lại.",
+"D": "Phủ nhận quan hệ chuyển hóa, sai."
+},
+"k": "Chuyển hóa LẪN NHAU (hai chiều)"
+},
+"antt-8": {
+"w": "Theo đề cương, khái niệm an ninh phi truyền thống được đưa vào Văn kiện Đại hội XI của Đảng (năm 2011).",
+"x": {
+"A": "Sớm hơn một kỳ đại hội.",
+"C": "Muộn hơn một kỳ đại hội.",
+"D": "Muộn hơn hai kỳ đại hội."
+},
+"k": "Đại hội XI (2011)"
+},
+"antt-9": {
+"w": "Mối đe dọa phi truyền thống (dịch bệnh, thiên tai, ô nhiễm…) tác động trực tiếp đến sinh mệnh và đời sống của con người ở mọi quốc gia.",
+"x": {
+"B": "Hẹp, chỉ một tổ chức.",
+"C": "Hẹp, chỉ một loại tổ chức.",
+"D": "Hẹp, chỉ một tổ chức của Liên Hiệp Quốc."
+},
+"k": "Đe dọa sinh mệnh, đời sống con người"
+},
+"antt-10": {
+"w": "Theo đề cương, cạn kiệt tài nguyên, ô nhiễm môi trường là một nội dung điển hình của an ninh phi truyền thống (an ninh môi trường).",
+"x": {
+"A": "Đề cương không chọn; đây là vấn đề xã hội chung.",
+"C": "Đề cương không chọn ở câu này.",
+"D": "Là hậu quả, đề cương không chọn."
+},
+"k": "Nội dung điển hình: tài nguyên, môi trường"
+},
+"antt-11": {
+"w": "Câu hỏi phủ định. Chiến tranh (kể cả công nghệ cao) là vấn đề quân sự, thuộc an ninh truyền thống. Ba phương án còn lại đều là an ninh phi truyền thống.",
+"x": {
+"B": "Là an ninh phi truyền thống, nên không chọn.",
+"C": "Là an ninh phi truyền thống, nên không chọn.",
+"D": "Là an ninh phi truyền thống, nên không chọn."
+},
+"k": "Câu “KHÔNG phải”: chiến tranh = truyền thống"
+},
+"antt-12": {
+"w": "Theo đề cương, toàn cầu hóa làm an ninh phi truyền thống “ngày càng đậm nét hơn”.",
+"x": {
+"A": "Ngược với thực tế.",
+"B": "Ngược với thực tế.",
+"C": "Gần nghĩa nhưng đề cương dùng cụm “đậm nét hơn”."
+},
+"k": "Toàn cầu hóa → ĐẬM NÉT hơn"
+},
+"antt-13": {
+"w": "Tàn phá rừng làm suy thoái tài nguyên, hệ sinh thái nên là mối đe dọa an ninh môi trường.",
+"x": {
+"A": "Không phải lĩnh vực trực tiếp.",
+"C": "Không phải lĩnh vực trực tiếp.",
+"D": "Biến đổi khí hậu là hệ quả xa, đề cương xếp vào an ninh môi trường."
+},
+"k": "Rừng → an ninh MÔI TRƯỜNG"
+},
+"antt-14": {
+"w": "Mối đe dọa phi truyền thống mang tính xuyên quốc gia, không nước nào tự giải quyết được, nên là nhiệm vụ của toàn cầu.",
+"x": {
+"A": "Chỉ một nhóm nước, hẹp.",
+"C": "Chỉ một lực lượng, hẹp.",
+"D": "Chỉ một nhóm nước, hẹp."
+},
+"k": "Xuyên quốc gia → nhiệm vụ TOÀN CẦU"
+},
+"antt-15": {
+"w": "An ninh phi truyền thống biểu hiện ở cả hai phương diện: có tính chất bạo lực và phi bạo lực (khớp với đặc điểm “hai loại” đã học).",
+"x": {
+"A": "Thiếu phương diện phi bạo lực.",
+"B": "Thiếu phương diện bạo lực.",
+"D": "Nói chung chung, không phải câu chữ của đề cương."
+},
+"k": "Hai phương diện: bạo lực + phi bạo lực"
+},
+"antt-16": {
+"w": "Ở Việt Nam, an ninh phi truyền thống tác động đến độc lập, chủ quyền, an ninh quốc gia, thể chế chính trị và cả bản sắc văn hóa dân tộc. Cả ba ý cùng đúng.",
+"x": {
+"A": "Đúng nhưng mới là một ý; đề chọn phương án gộp đủ các ý.",
+"B": "Đúng nhưng mới là một ý; đề chọn phương án gộp đủ các ý.",
+"C": "Đúng nhưng mới là một ý; đề chọn phương án gộp đủ các ý."
+},
+"k": "Chủ quyền + chính trị + văn hóa = tất cả"
+},
+"antt-17": {
+"w": "Thách thức gồm cả ba: làm suy giảm sức mạnh quốc phòng, gây mất ổn định quốc gia, và có thể hình thành nguy cơ xung đột, chiến tranh.",
+"x": {
+"A": "Đúng nhưng mới là một ý; đề chọn phương án gộp đủ các ý.",
+"B": "Đúng nhưng mới là một ý; đề chọn phương án gộp đủ các ý.",
+"C": "Đúng nhưng mới là một ý; đề chọn phương án gộp đủ các ý."
+},
+"k": "Suy giảm quốc phòng + mất ổn định + nguy cơ chiến tranh"
+},
+"antt-18": {
+"w": "Theo đề cương, thách thức của an ninh phi truyền thống với lĩnh vực quốc phòng, an ninh là đe dọa đến an ninh chính trị của đất nước.",
+"x": {
+"B": "Đề cương không chọn; câu chữ đúng là “an ninh chính trị”.",
+"C": "Đề cương không chọn ở câu này.",
+"D": "Đề cương không chọn ở câu này."
+},
+"k": "QP–AN: đe dọa AN NINH CHÍNH TRỊ"
+},
+"antt-19": {
+"w": "Mối đe dọa phi truyền thống xuyên biên giới nên đe dọa tất cả các quốc gia, giàu hay nghèo.",
+"x": {
+"A": "Chỉ một nhóm nước, hẹp.",
+"B": "Chỉ một nhóm nước, hẹp.",
+"C": "Chỉ một nhóm nước, hẹp."
+},
+"k": "Xuyên quốc gia → TẤT CẢ quốc gia"
+},
+"antt-20": {
+"w": "Đề cương nêu 5 giải pháp, trong đó có: nâng cao nhận thức của cả hệ thống chính trị và toàn dân; hoàn thiện thể chế quản trị an ninh phi truyền thống; huy động nguồn lực tài chính nhiều kênh; mở rộng hợp tác quốc tế song phương, đa phương.",
+"x": {
+"A": "Không đúng số lượng đề cương nêu.",
+"B": "Không đúng số lượng đề cương nêu.",
+"D": "Không đúng số lượng đề cương nêu."
+},
+"k": "An ninh phi truyền thống: 5 giải pháp"
+},
+"antt-21": {
+"w": "Để chủ động ứng phó cần làm cả ba: đầu tư phát triển bền vững, bảo vệ môi trường; phân loại từng lĩnh vực; hoàn thiện thể chế quản trị an ninh phi truyền thống.",
+"x": {
+"A": "Đúng nhưng mới là một ý; đề chọn phương án gộp đủ các ý.",
+"B": "Đúng nhưng mới là một ý; đề chọn phương án gộp đủ các ý.",
+"C": "Đúng nhưng mới là một ý; đề chọn phương án gộp đủ các ý."
+},
+"k": "Bền vững + phân loại + thể chế = tất cả"
+},
+"antt-22": {
+"w": "Hợp tác quốc tế về an ninh phi truyền thống dựa trên cơ chế song phương, đa phương, đa dạng và linh hoạt.",
+"x": {
+"A": "Là nguyên tắc hợp tác chung, không phải “cơ chế” đề cương nêu.",
+"B": "Không phải cơ chế đề cương nêu.",
+"D": "Không phải cơ chế đề cương nêu."
+},
+"k": "Cơ chế: song phương, đa phương, đa dạng, linh hoạt"
+},
+"antt-23": {
+"w": "Giải pháp là huy động nguồn lực tài chính bằng nhiều kênh khác nhau (Nhà nước, xã hội hóa, quốc tế…), không dựa vào một nguồn duy nhất.",
+"x": {
+"A": "Chỉ một kênh (Nhà nước).",
+"B": "Chỉ một kênh (xã hội hóa).",
+"C": "Chỉ một kênh (nước ngoài)."
+},
+"k": "Nguồn lực tài chính NHIỀU KÊNH"
+},
+"antt-24": {
+"w": "Ảnh hưởng tới môi trường sinh thái gồm cả cạn kiệt tài nguyên, khan hiếm nước sạch; biến đổi khí hậu, nước biển dâng; ô nhiễm nước, không khí.",
+"x": {
+"A": "Đúng nhưng mới là một ý; đề chọn phương án gộp đủ các ý.",
+"B": "Đúng nhưng mới là một ý; đề chọn phương án gộp đủ các ý.",
+"C": "Đúng nhưng mới là một ý; đề chọn phương án gộp đủ các ý."
+},
+"k": "Tài nguyên + khí hậu + ô nhiễm = tất cả"
+},
+"antt-25": {
+"w": "Giải pháp đúng là nâng cao nhận thức của CẢ hệ thống chính trị VÀ toàn dân về các mối đe dọa an ninh phi truyền thống.",
+"x": {
+"B": "Thiếu “toàn dân”, lại thêm “an ninh truyền thống”.",
+"C": "Thiếu “toàn dân”.",
+"D": "Chỉ “toàn quân”, hẹp."
+},
+"k": "Hệ thống chính trị + TOÀN DÂN"
+},
+"tnb-1": {
+"w": "Tây Nam Bộ có vị trí chiến lược trên đủ năm mặt: chính trị, kinh tế, quốc phòng, an ninh và đối ngoại. D là phương án đầy đủ nhất.",
+"x": {
+"A": "Thiếu mặt chính trị.",
+"B": "Thiếu quốc phòng, an ninh, đối ngoại.",
+"C": "Thiếu chính trị, kinh tế."
+},
+"k": "Đủ 5 mặt: CT – KT – QP – AN – ĐN"
+},
+"tnb-2": {
+"w": "Theo đề cương (số liệu trước khi sắp xếp đơn vị hành chính năm 2025), Tây Nam Bộ có 12 tỉnh và 1 thành phố trực thuộc trung ương là Cần Thơ.",
+"x": {
+"A": "Sai số tỉnh, thành phố.",
+"C": "Sai số tỉnh, thành phố.",
+"D": "Sai số tỉnh."
+},
+"k": "12 tỉnh + 1 thành phố (Cần Thơ)"
+},
+"tnb-3": {
+"w": "Bốn tỉnh giáp Campuchia: Long An, Đồng Tháp, An Giang, Kiên Giang. Hậu Giang và Trà Vinh không có biên giới.",
+"x": {
+"A": "Thiếu Kiên Giang.",
+"B": "Hậu Giang không giáp biên giới.",
+"C": "Trà Vinh không giáp biên giới, lại thiếu Long An."
+},
+"k": "Long An – Đồng Tháp – An Giang – Kiên Giang"
+},
+"tnb-4": {
+"w": "Theo đề cương, Tây Nam Bộ có 409 km đường biên giới chung với Campuchia.",
+"x": {
+"B": "Không đúng số liệu đề cương.",
+"C": "Không đúng số liệu đề cương.",
+"D": "Gần giống nhưng sai (403)."
+},
+"k": "Biên giới 409 km (bờ biển 743 km)"
+},
+"tnb-5": {
+"w": "Theo đề cương, vùng đất này trước thuộc Vương quốc Phù Nam (thế kỷ I–VII). Sau khi Phù Nam bị Chân Lạp thôn tính, vùng đất gần như bỏ hoang, Chân Lạp không thực sự quản lý.",
+"x": {
+"B": "Campuchia là tên gọi về sau.",
+"C": "Chân Lạp thôn tính Phù Nam nhưng không thực sự quản lý vùng đất này.",
+"D": "Không liên quan."
+},
+"k": "Trước Việt Nam: PHÙ NAM"
+},
+"tnb-6": {
+"w": "Văn hóa Óc Eo (di chỉ ở An Giang) là nền văn hóa đặc trưng của Phù Nam.",
+"x": {
+"A": "Ăng Co là văn hóa của Chân Lạp (Khmer).",
+"C": "Sa Huỳnh ở miền Trung.",
+"D": "Đông Sơn ở miền Bắc."
+},
+"k": "Phù Nam = Óc Eo"
+},
+"tnb-7": {
+"w": "Chân Lạp không quản lý được vì vùng đất còn ngập nước, nhiều thú dữ; trình độ sản xuất của Chân Lạp thấp kém, manh mún; lại phải lo đối phó quân Xiêm ở phía Tây.",
+"x": {
+"A": "Lặp lại câu hỏi, không nêu nguyên nhân.",
+"B": "Không phải lý do đề cương nêu.",
+"D": "C là lý do đúng."
+},
+"k": "Ngập nước + thú dữ + sản xuất kém + đánh Xiêm"
+},
+"tnb-8": {
+"w": "Phù Nam (văn hóa Óc Eo) và Chân Lạp (văn hóa Ăng Co) là hai nền văn hóa khác nhau. Đây là một luận cứ: Chân Lạp không phải chủ nhân gốc của vùng đất.",
+"x": {
+"A": "Sai, hai nền văn hóa khác nhau.",
+"C": "Đề cương khẳng định là khác nhau.",
+"D": "Các ý mâu thuẫn nhau."
+},
+"k": "Óc Eo ≠ Ăng Co → KHÁC nhau"
+},
+"tnb-9": {
+"w": "Năm 1698, Nguyễn Hữu Cảnh vào kinh lược, lập đơn vị hành chính, thôn, xã, đặt các chức giám quân, cai bộ, ký lục để cai trị, xác lập bộ máy quản lý của chúa Nguyễn.",
+"x": {
+"B": "Không phải công lao đề cương nêu.",
+"C": "Không phải công lao đề cương nêu.",
+"D": "Không phải công lao đề cương nêu."
+},
+"k": "Nguyễn Hữu Cảnh = lập bộ máy hành chính (1698)"
+},
+"tnb-10": {
+"w": "Năm 1759, vua Chân Lạp dâng nốt phần đất cuối cùng, hoàn tất việc xác lập chủ quyền của Việt Nam ở Tây Nam Bộ (khớp mốc “1732–1759” cắt đất).",
+"x": {
+"A": "Sớm hơn mốc đề cương.",
+"B": "Sớm hơn mốc đề cương.",
+"D": "Muộn hơn mốc đề cương."
+},
+"k": "Hoàn thành 1759 (cắt đất 1732–1759)"
+},
+"tnb-11": {
+"w": "Theo đề cương, dưới sự lãnh đạo của Đảng, cách mạng ở Tây Nam Bộ “ngày càng thắng lợi”.",
+"x": {
+"A": "Không phải cụm đề cương dùng.",
+"B": "Không phải cụm đề cương dùng.",
+"D": "Không phải cụm đề cương dùng."
+},
+"k": "Có Đảng → ngày càng THẮNG LỢI"
+},
+"tnb-12": {
+"w": "Người Việt là lực lượng chủ yếu khai phá, chinh phục vùng đất Tây Nam Bộ, cùng sự góp sức của người Khơme, Hoa, Chăm.",
+"x": {
+"A": "Có góp sức nhưng không phải lực lượng chủ yếu.",
+"C": "Có góp sức nhưng không phải lực lượng chủ yếu.",
+"D": "Có góp sức nhưng không phải lực lượng chủ yếu."
+},
+"k": "Công lớn nhất: người Việt"
+},
+"tnb-13": {
+"w": "Cả ba hiệp ước (1845, 1847, 1863) đều là cơ sở pháp lý quốc tế thừa nhận chủ quyền của Việt Nam ở Tây Nam Bộ.",
+"x": {
+"A": "Đúng nhưng mới là một ý; đề chọn phương án gộp đủ các ý.",
+"B": "Đúng nhưng mới là một ý; đề chọn phương án gộp đủ các ý.",
+"C": "Đúng nhưng mới là một ý; đề chọn phương án gộp đủ các ý."
+},
+"k": "Hiệp ước 1845 + 1847 + 1863 = tất cả"
+},
+"tnb-14": {
+"w": "Theo đề cương, có 4 tổ chức (phản động người Khơme lưu vong) hoạt động chống phá chủ quyền của Việt Nam ở Tây Nam Bộ.",
+"x": {
+"A": "Không đúng số lượng đề cương nêu.",
+"C": "Không đúng số lượng đề cương nêu.",
+"D": "Không đúng số lượng đề cương nêu."
+},
+"k": "4 tổ chức chống phá"
+},
+"tnb-15": {
+"w": "Lưu ý: ô đáp án của câu này trong đề cương để trống. Theo giáo trình, nội dung cơ bản là xuyên tạc lịch sử, đòi chủ quyền cho người Khơme (“Khơme Crôm”) ở Tây Nam Bộ; các ý khác là hệ quả đi kèm.",
+"x": {
+"B": "Là hệ quả, không phải nội dung cơ bản.",
+"C": "Là hệ quả, không phải nội dung cơ bản.",
+"D": "Là hệ quả, không phải nội dung cơ bản."
+},
+"k": "Cốt lõi: đòi chủ quyền cho người Khơme"
+},
+"tnb-16": {
+"w": "Quan điểm của Đảng, Nhà nước gồm cả ba: kiên quyết đấu tranh chống ly khai; bảo vệ vững chắc chủ quyền, toàn vẹn lãnh thổ; giữ vững hòa bình, ổn định để phát triển.",
+"x": {
+"A": "Đúng nhưng mới là một ý; đề chọn phương án gộp đủ các ý.",
+"B": "Đúng nhưng mới là một ý; đề chọn phương án gộp đủ các ý.",
+"C": "Đúng nhưng mới là một ý; đề chọn phương án gộp đủ các ý."
+},
+"k": "Đấu tranh + bảo vệ + hòa bình = tất cả"
+},
+"tnb-17": {
+"w": "Trách nhiệm cá nhân gồm cả ba: tin tưởng quan điểm của Đảng; tuyên truyền cho mọi người; cảnh giác, phản bác luận điệu xuyên tạc.",
+"x": {
+"A": "Đúng nhưng mới là một ý; đề chọn phương án gộp đủ các ý.",
+"B": "Đúng nhưng mới là một ý; đề chọn phương án gộp đủ các ý.",
+"C": "Đúng nhưng mới là một ý; đề chọn phương án gộp đủ các ý."
+},
+"k": "Tin tưởng + tuyên truyền + phản bác = tất cả"
+},
+"tnb-18": {
+"w": "Năm 1623, chúa Nguyễn Phúc Nguyên chính thức đề nghị Chân Lạp cho người Việt lập trạm thu thuế, mở rộng khai phá (vùng Prey Nokor, nay là TP. Hồ Chí Minh).",
+"x": {
+"A": "Đảo số của 1623.",
+"C": "Không đúng mốc đề cương.",
+"D": "Gần đúng nhưng sai một năm."
+},
+"k": "Nguyễn Phúc Nguyên: 1623"
+},
+"tnb-19": {
+"w": "Nguyễn Văn Thoại (Thoại Ngọc Hầu) chỉ huy đào kênh Thoại Hà (mang tên ông) và kênh Vĩnh Tế (mang tên vợ ông, bà Châu Thị Vĩnh Tế).",
+"x": {
+"A": "Nguyễn Hữu Cảnh lập bộ máy hành chính năm 1698.",
+"C": "Là chúa Nguyễn, không trực tiếp đào kênh.",
+"D": "Là chúa Nguyễn, không trực tiếp đào kênh."
+},
+"k": "Kênh THOẠI Hà → Nguyễn Văn THOẠI"
+},
+"tnb-20": {
+"w": "Nội bộ Chân Lạp tranh chấp, các vua nhờ chúa Nguyễn giúp dẹp loạn, rồi tự nguyện cắt đất để đền ơn. Đây là cơ sở cho thấy Việt Nam xác lập chủ quyền một cách hòa bình, hợp pháp.",
+"x": {
+"A": "Sai, đất được tự nguyện trao.",
+"B": "Sai, không phải đánh chiếm.",
+"C": "Sai, không phải mua bán."
+},
+"k": "TỰ NGUYỆN cắt đất đền ơn dẹp loạn"
+},
+"tnb-21": {
+"w": "Phù Nam tồn tại từ thế kỷ I đến thế kỷ VII, rồi bị Chân Lạp thôn tính (thế kỷ VII).",
+"x": {
+"A": "Sai mốc bắt đầu.",
+"B": "Sai mốc bắt đầu.",
+"D": "Sai mốc kết thúc (VIII)."
+},
+"k": "Phù Nam: thế kỷ I → VII"
+},
+"tnb-22": {
+"w": "Theo đề cương, Tây Nam Bộ có khoảng 743 km bờ biển.",
+"x": {
+"A": "Không đúng số liệu đề cương.",
+"B": "Không đúng số liệu đề cương.",
+"D": "Không đúng số liệu đề cương."
+},
+"k": "Bờ biển 743 km (biên giới 409 km)"
+},
+"tnb-23": {
+"w": "Phù Nam bị Chân Lạp thôn tính vào thế kỷ VII; vùng đất thuộc Chân Lạp (trên danh nghĩa) từ thế kỷ VII đến thế kỷ XVI, khớp với “gần 10 thế kỷ hoang sơ”.",
+"x": {
+"A": "Sai mốc bắt đầu.",
+"C": "Sai mốc bắt đầu.",
+"D": "B là mốc đúng."
+},
+"k": "Chân Lạp: thế kỷ VII → XVI"
+},
+"tnb-24": {
+"w": "Cơ sở lịch sử gồm cả ba: thư tịch cổ Trung Quốc, chủ quyền thực tế từ thế kỷ XVI, và kết quả khảo cổ học.",
+"x": {
+"A": "Đúng nhưng mới là một ý; đề chọn phương án gộp đủ các ý.",
+"B": "Đúng nhưng mới là một ý; đề chọn phương án gộp đủ các ý.",
+"C": "Đúng nhưng mới là một ý; đề chọn phương án gộp đủ các ý."
+},
+"k": "Thư tịch + chủ quyền thực tế + khảo cổ = cả ba"
+},
+"tnb-25": {
+"w": "Theo đề cương, chủ quyền thực tế của Việt Nam ở Tây Nam Bộ được xác lập từ thế kỷ XVI (người Việt vào khai phá), và được hoàn tất về mặt hành chính năm 1759.",
+"x": {
+"B": "Muộn hơn mốc đề cương.",
+"C": "Muộn hơn mốc đề cương.",
+"D": "Muộn hơn mốc đề cương."
+},
+"k": "Chủ quyền thực tế: từ thế kỷ XVI"
+},
+"tnb-26": {
+"w": "Trách nhiệm của sinh viên gồm cả ba: nhận thức sâu sắc; tuyên truyền cho người khác; đoàn kết dân tộc, không kỳ thị đồng bào Khơme.",
+"x": {
+"A": "Đúng nhưng mới là một ý; đề chọn phương án gộp đủ các ý.",
+"B": "Đúng nhưng mới là một ý; đề chọn phương án gộp đủ các ý.",
+"C": "Đúng nhưng mới là một ý; đề chọn phương án gộp đủ các ý."
+},
+"k": "Nhận thức + tuyên truyền + đoàn kết = tất cả"
+},
+"tnb-27": {
+"w": "Tây Nam Bộ mạnh về nông nghiệp (vựa lúa) và thủy, hải sản. Công nghiệp nặng không phải thế mạnh, nên chọn “Cả A và B”.",
+"x": {
+"A": "Đúng nhưng thiếu thủy, hải sản.",
+"B": "Đúng nhưng thiếu nông nghiệp.",
+"C": "Công nghiệp nặng không phải thế mạnh của vùng."
+},
+"k": "Lúa + cá (A + B), không có công nghiệp nặng"
+}
+});

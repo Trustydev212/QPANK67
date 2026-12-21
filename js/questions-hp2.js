@@ -11,7 +11,9 @@
     { id: "mt", short: "Bảo vệ môi trường", name: "Bảo vệ môi trường, ứng phó biến đổi khí hậu", icon: "star", tone: "green" },
     { id: "atgt", short: "An toàn giao thông", name: "Phòng chống vi phạm pháp luật về bảo đảm trật tự, an toàn giao thông", icon: "alert", tone: "blue" },
     { id: "tp", short: "Danh dự, nhân phẩm", name: "Phòng chống tội phạm xâm phạm danh dự, nhân phẩm của người khác", icon: "scale", tone: "gold" },
-    { id: "attt", short: "An toàn thông tin", name: "An toàn thông tin, an ninh mạng", icon: "shield-check", tone: "blue" }
+    { id: "attt", short: "An toàn thông tin", name: "An toàn thông tin, an ninh mạng", icon: "shield-check", tone: "blue" },
+    { id: "antt", short: "An ninh phi truyền thống", name: "An ninh phi truyền thống", icon: "layers", tone: "red" },
+    { id: "tnb", short: "Vùng đất Tây Nam Bộ", name: "Chủ quyền của Việt Nam đối với vùng đất Tây Nam Bộ", icon: "landmark", tone: "green" }
   ];
 
   var BANK = [];
@@ -781,6 +783,467 @@
     "An toàn thông tin là an toàn kỹ thuật cho các hoạt động của các cơ sở hạ tầng thông tin, trong đó bao gồm an toàn phần cứng và phần mềm theo các tiêu chuẩn kỹ thuật do Nhà nước ban hành.",
     "An toàn thông tin là an toàn kỹ thuật cho các hoạt động của các cơ sở hạ tầng thông tin, duy trì các tính chất bí mật, toàn vẹn, sẵn sàng của thông tin trong lưu trữ, xử lý và truyền dẫn trên mạng."
   ], "B");
+
+  Q("attt", "Anh (Chị) cho biết an ninh mạng là gì?", [
+    "Là phòng ngừa và bảo vệ hệ thống thông tin trên mạng tránh bị truy nhập, sử dụng, tiết lộ, gián đoạn, sửa đổi hoặc phá hoại trái phép nhằm bảo đảm tính nguyên vẹn, tính bảo mật và tính khả dụng của thông tin.",
+    "Là sự bảo vệ thông tin, hệ thống thông tin trên mạng tránh bị truy nhập, sử dụng, tiết lộ, gián đoạn, sửa đổi hoặc phá hoại trái phép thông tin.",
+    "Là sự bảo vệ thông tin, hệ thống thông tin trên mạng tránh bị truy nhập, sử dụng, tiết lộ, gián đoạn, sửa đổi hoặc phá hoại trái phép nhằm bảo đảm tính nguyên vẹn, tính bảo mật và tính khả dụng của thông tin.",
+    "Là sự bảo vệ thông tin trên mạng tránh bị truy nhập, sử dụng, tiết lộ, gián đoạn, sửa đổi hoặc phá hoại trái phép nhằm bảo đảm tính nguyên vẹn, tính bảo mật và tính khả dụng của thông tin."
+  ], "C");
+  Q("attt", "Anh (Chị) cho biết tội phạm sử dụng công nghệ cao là gì?", [
+    "Là loại tội phạm sử dụng những thành tựu mới của khoa học – kỹ thuật và công nghệ hiện đại làm công cụ, phương tiện để thực hiện hành vi phạm tội một cách cố ý hoặc vô ý, gây nguy hiểm cho xã hội.",
+    "Là loại tội phạm sử dụng những thành tựu mới của khoa học – kỹ thuật và công nghệ hiện đại làm công cụ, phương tiện để thực hiện hành vi phạm tội.",
+    "Là loại tội phạm sử dụng những thành tựu mới của công nghệ hiện đại làm công cụ, phương tiện để thực hiện hành vi phạm tội một cách cố ý hoặc vô ý, gây nguy hiểm cho xã hội.",
+    "Là loại tội phạm sử dụng những thành tựu mới của khoa học – kỹ thuật và công nghệ hiện đại để thực hiện hành vi phạm tội một cách cố ý hoặc vô ý."
+  ], "A");
+  Q("attt", "Anh (Chị) cho biết chủ thể tội phạm sử dụng công nghệ cao là người như thế nào?", [
+    "Là người có trình độ học vấn, chuyên môn cao.",
+    "Là người có thủ đoạn rất tinh vi.",
+    "Hành động của họ khó phát hiện.",
+    "Cả 3 phương án trên."
+  ], "D");
+  Q("attt", "Anh (Chị) cho biết thực trạng an toàn thông tin ở Việt Nam như thế nào?", [
+    "Tình hình an toàn an ninh mạng tiếp tục diễn biến phức tạp, tồn tại nhiều cơ sở gây nguy cơ bị tấn công.",
+    "An toàn thông tin mạng diễn biến phức tạp ảnh hưởng an ninh quốc gia.",
+    "Tình hình an toàn an ninh mạng tiếp tục diễn biến phức tạp, tồn tại nhiều cơ sở gây nguy cơ bị tấn công, phá hoại hạ tầng mạng thông tin, ảnh hưởng tới an ninh quốc gia.",
+    "Tình hình an toàn an ninh mạng tiếp tục diễn biến phức tạp, ảnh hưởng tới an ninh quốc gia."
+  ], "C");
+  Q("attt", "Anh (Chị) cho biết thuật ngữ SPAM xuất hiện năm nào?", [
+    "1968.",
+    "1978.",
+    "1980.",
+    "1987."
+  ], "B");
+  Q("attt", "Anh (Chị) cho biết các đối tượng đã sử dụng hình thức gì để tạo ra tin giả?", [
+    "Giả hình.",
+    "Giả tiếng.",
+    "Giả video.",
+    "Cả 3 phương án trên."
+  ], "D");
+  Q("attt", "Anh (Chị) cho biết Bộ Luật hình sự được sửa đổi, bổ sung và có hiệu lực thi hành ngày tháng năm nào?", [
+    "Bộ luật hình sự sửa đổi được Quốc hội thông qua ngày 20/6/2016 và có hiệu lực thi hành 01/01/2017.",
+    "Bộ luật hình sự sửa đổi được Quốc hội thông qua ngày 20/6/2017 và có hiệu lực thi hành 01/01/2018.",
+    "Bộ luật hình sự sửa đổi được Quốc hội thông qua ngày 20/11/2017 và có hiệu lực thi hành 01/7/2018.",
+    "Bộ luật hình sự sửa đổi được Quốc hội thông qua ngày 20/6/2018 và có hiệu lực thi hành 01/01/2019."
+  ], "B");
+  Q("attt", "Anh (Chị) cho biết Bộ Luật hình sự có mấy chương và bao nhiêu điều?", [
+    "Bộ luật hình sự có 26 chương và 426 điều.",
+    "Bộ luật hình sự có 26 chương và 462 điều.",
+    "Bộ luật hình sự có 27 chương và 426 điều.",
+    "Bộ luật hình sự có 27 chương và 462 điều."
+  ], "A");
+  Q("attt", "Anh (Chị) cho biết Mục 2, Chương XXI, Bộ Luật Hình sự quy định tội phạm trong lĩnh vực công nghệ thông tin, mạng viễn thông có mấy điều?", [
+    "Có 8 điều.",
+    "Có 9 điều.",
+    "Có 10 điều.",
+    "Có 11 điều."
+  ], "C");
+  Q("attt", "Anh (Chị) cho biết Luật An toàn thông tin năm 2015 có bao nhiêu chương và bao nhiêu điều?", [
+    "Luật An toàn thông tin năm 2015 có 8 chương và 56 điều.",
+    "Luật An toàn thông tin năm 2015 có 9 chương và 54 điều.",
+    "Luật An toàn thông tin năm 2015 có 9 chương và 56 điều.",
+    "Luật An toàn thông tin năm 2015 có 8 chương và 54 điều."
+  ], "D");
+  Q("attt", "Anh (Chị) cho biết Luật an ninh mạng năm 2018 có bao nhiêu chương?", [
+    "6 chương",
+    "7 chương",
+    "8 chương",
+    "9 chương"
+  ], "B");
+  Q("attt", "Anh (Chị) cho biết Luật an ninh mạng năm 2018 có bao nhiêu điều?", [
+    "33 điều",
+    "37 điều",
+    "40 điều",
+    "43 điều"
+  ], "D");
+  Q("attt", "Anh (Chị) cho biết có bao nhiêu biện pháp phòng, chống vi phạm pháp luật trên không gian mạng?", [
+    "Có 3 biện pháp",
+    "Có 4 biện pháp",
+    "Có 5 biện pháp",
+    "Có 6 biện pháp"
+  ], "C");
+  Q("attt", "Anh (Chị) cho biết cơ quan chuyên trách an ninh mạng là cơ quan nào?", [
+    "Cục An ninh mạng và phòng, chống tội phạm sử dụng công nghệ cao, Bộ Công an.",
+    "Bộ Tư lệnh Tác chiến không gian mạng, Bộ Quốc phòng.",
+    "Lực lượng bảo vệ an ninh mạng tại bộ, ngành, UBND tỉnh, cơ quan, tổ chức quản lý trực tiếp hệ thống thông tin quan trọng về an ninh quốc gia.",
+    "Cả 3 phương án trên"
+  ], "D");
+  Q("attt", "Anh (Chị) cho biết nội dung biện pháp thứ nhất phòng, chống vi phạm pháp luật trên không gian mạng?", [
+    "Giáo dục nâng cao nhận thức về bảo vệ chủ quyền quốc gia, các lợi ích và sự nguy hại đến từ không gian mạng.",
+    "Giáo dục nâng cao nhận thức về các lợi ích và sự nguy hại đến từ không gian mạng.",
+    "Giáo dục nâng cao nhận thức về bảo vệ chủ quyền quốc gia trên không gian mạng.",
+    "Nâng cao nhận thức về các lợi ích và sự nguy hại đến từ không gian mạng."
+  ], "A");
+  Q("attt", "Anh (Chị) cho biết đâu là thủ đoạn mà các đối tượng xấu sử dụng để chiếm quyền giám sát Camera IP?", [
+    "Tấn công trực tiếp vào thiết bị Camera bằng cách Quét (Scan) IP và Port của Camera rồi sau đó Hacker tìm cách xâm nhập vào hệ thống.",
+    "Hacker sẽ dùng một phần mềm gián điệp cài trên Camera quan sát tạo thành một mạng Botnet để tấn công bằng phương thức từ chối dịch vụ phân tán (DDOS).",
+    "Cả 2 đều đúng.",
+    "Cả 2 đều sai."
+  ], "C");
+  Q("attt", "Anh (Chị) cho biết đâu là quan niệm về lãnh thổ, chủ quyền, biên giới của một quốc gia?", [
+    "Là đất liền, hải đảo, vùng biển và vùng trời.",
+    "Là lãnh thổ không gian mạng, chủ quyền không gian mạng.",
+    "Là đất liền, hải đảo, vùng biển và vùng trời, lãnh thổ không gian mạng, chủ quyền không gian mạng.",
+    "Tất cả đều sai."
+  ], "C");
+  Q("attt", "Anh (Chị) cho biết thế nào là lãnh thổ không gian mạng?", [
+    "Là một bộ phận hợp thành lãnh thổ quốc gia.",
+    "Là nơi xác định biên giới mạng.",
+    "Là nơi thực thi chủ quyền quốc gia trên không gian mạng.",
+    "Cả 3 phương án trên."
+  ], "D");
+  Q("attt", "Anh (Chị) cho biết đâu là hình thức, thủ đoạn được các đối tượng sử dụng để chiếm đoạt mạng xã hội?", [
+    "Sử dụng Trojan, Keylog.",
+    "Tạo tin giả.",
+    "Sử dụng công nghệ TTP (công cụ chuyển văn bản thành tiếng nói - text to speech) để tạo ra các cuộc gọi tự động với giọng robot thu sẵn.",
+    "Cắt ghép tạo hình ảnh người giả y như thật để chiếm đoạt tài khoản mạng xã hội."
+  ], "A");
+  Q("attt", "Anh (Chị) cho biết Luật An ninh mạng năm 2018 được xây dựng nhằm mục đích gì?", [
+    "Nhằm bảo vệ người dùng hợp pháp trên không gian mạng.",
+    "Phòng ngừa, đấu tranh, làm thất bại hoạt động sử dụng không gian mạng xâm phạm an ninh quốc gia, chống Nhà nước.",
+    "Phòng ngừa, ngăn chặn, ứng phó, khắc phục hậu quả của các đợt tấn công mạng, khủng bố mạng và phòng, chống nguy cơ chiến tranh mạng.",
+    "Tất cả các phương án trên."
+  ], "D");
+  Q("attt", "Anh (Chị) cho biết đâu là nội dung biện pháp thứ 2 trong phòng chống vi phạm pháp luật trên không gian mạng?", [
+    "Tuyên truyền, phổ biến, giáo dục các quy định của pháp luật về quản lý không gian mạng.",
+    "Giáo dục cho mọi người về các hành vi vi phạm trên không gian mạng.",
+    "Phòng ngừa, ngăn chặn, ứng phó, khắc phục hậu quả của các đợt tấn công mạng.",
+    "Giáo dục nâng cao nhận thức về bảo vệ chủ quyền quốc gia trên không gian mạng."
+  ], "A");
+  Q("attt", "Anh (Chị) cho biết đâu là nội dung biện pháp thứ 3 trong phòng chống vi phạm pháp luật trên không gian mạng?", [
+    "Giáo dục nâng cao nhận thức về bảo vệ chủ quyền quốc gia, các lợi ích và sự nguy hại đến từ không gian mạng.",
+    "Tuyên truyền, phổ biến, giáo dục các quy định của pháp luật về quản lý không gian mạng.",
+    "Bồi dưỡng kỹ năng nhận diện các âm mưu, thủ đoạn tấn công mạng và các hình thái phát sinh trên không gian mạng.",
+    "Nâng cao ý thức phòng tránh, tự vệ và sử dụng biện pháp kỹ thuật để khắc phục hậu quả trong trường hợp bị tấn công trên không gian mạng."
+  ], "C");
+  Q("attt", "Anh (Chị) cho biết đâu là nội dung biện pháp thứ 4 trong phòng chống vi phạm pháp luật trên không gian mạng?", [
+    "Giáo dục nâng cao nhận thức về bảo vệ chủ quyền quốc gia, các lợi ích và sự nguy hại đến từ không gian mạng.",
+    "Tuyên truyền, phổ biến, giáo dục các quy định của pháp luật về quản lý không gian mạng.",
+    "Bồi dưỡng kỹ năng nhận diện các âm mưu, thủ đoạn tấn công mạng và các hình thái phát sinh trên không gian mạng.",
+    "Nâng cao ý thức phòng tránh, tự vệ và sử dụng biện pháp kỹ thuật để khắc phục hậu quả trong trường hợp bị tấn công trên không gian mạng."
+  ], "D");
+  Q("attt", "Anh (Chị) cho biết trách nhiệm của sinh viên trong phòng chống vi phạm pháp luật trên không gian mạng?", [
+    "Nhận thức đúng và quán triệt sâu sắc pháp luật Nhà nước về những vấn đề có liên quan đến an ninh mạng.",
+    "Tích cực tuyên truyền, giáo dục nâng cao nhận thức, trách nhiệm cho mọi người về đấu tranh phòng, chống trên không gian mạng.",
+    "Chủ động phát hiện và giải quyết tốt những vấn đề nảy sinh liên quan đến an ninh mạng; kiên quyết, chủ động trong phát hiện, ngăn chặn, đấu tranh phòng chống vi phạm pháp luật trên không gian mạng.",
+    "Cả 3 đều đúng."
+  ], "D");
+
+  /* ================= AN NINH PHI TRUYỀN THỐNG ================= */
+  Q("antt", "Anh (Chị) cho biết thế nào là an ninh phi truyền thống?", [
+    "Là an ninh có ảnh hưởng đến mọi mặt của một quốc gia dân tộc.",
+    "Là an ninh gây nên sự khủng hoảng toàn diện của đời sống xã hội.",
+    "Là an ninh do các thế lực thù địch trong và ngoài nước tạo ra.",
+    "Là an ninh do những yếu tố phi chính trị, phi quân sự gây ra."
+  ], "D");
+  Q("antt", "An ninh phi truyền thống có thể hiểu là một loại hình?", [
+    "An toàn xuyên quốc gia.",
+    "An ninh trong quốc gia.",
+    "An ninh xuyên quốc gia.",
+    "An toàn trong hội nhập."
+  ], "C");
+  Q("antt", "Anh (Chị) cho biết an ninh phi truyền thống xuất hiện từ khi nào?", [
+    "Sau chiến tranh thế giới thứ nhất.",
+    "Sau chiến tranh thế giới thứ hai.",
+    "Sau chiến tranh giải phóng dân tộc ở Việt Nam năm 1975.",
+    "Xuất hiện trong vài thập niên gần đây."
+  ], "D");
+  Q("antt", "Một trong các bối cảnh nảy sinh của an ninh phi truyền thống?", [
+    "Khoa học và công nghệ phát triển.",
+    "Khoa học và công nghệ chưa phát triển.",
+    "Khoa học và công nghệ phát triển ở một số quốc gia phát triển.",
+    "Khoa học và công nghệ phát triển ở các nước tư bản."
+  ], "A");
+  Q("antt", "Một trong các đặc điểm của an ninh phi truyền thống?", [
+    "Các mối đe dọa an ninh phi truyền thống gồm hai loại là có bạo lực và phi bạo lực.",
+    "Các mối đe dọa an ninh phi truyền thống chỉ có bạo lực.",
+    "Các mối đe dọa an ninh phi truyền thống chỉ có phi bạo lực.",
+    "Các mối đe dọa an ninh phi truyền thống không hình thành bạo lực và phi bạo lực."
+  ], "A");
+  Q("antt", "Một trong các đặc điểm của an ninh phi truyền thống?", [
+    "Các mối đe dọa an ninh phi truyền thống có quan hệ, tác động, ảnh hưởng lẫn nhau với các mối đe dọa an ninh truyền thống.",
+    "Các mối đe dọa an ninh phi truyền thống có quan hệ, tác động, ảnh hưởng lẫn nhau với các mối đe dọa an ninh khu vực.",
+    "Các mối đe dọa an ninh phi truyền thống có quan hệ, tác động, ảnh hưởng lẫn nhau với các mối đe dọa an ninh quốc tế.",
+    "Các mối đe dọa an ninh phi truyền thống có quan hệ, tác động, ảnh hưởng lẫn nhau với các mối đe dọa an ninh, quốc phòng."
+  ], "A");
+  Q("antt", "Mối quan hệ giữa an ninh truyền thống và an ninh phi truyền thống là gì?", [
+    "An ninh truyền thống có thể chuyển hóa thành an ninh phi truyền thống.",
+    "An ninh phi truyền thống có thể chuyển hóa thành an ninh truyền thống.",
+    "An ninh truyền thống và an ninh phi truyền thống có thể chuyển hóa lẫn nhau.",
+    "An ninh truyền thống và an ninh phi truyền thống không thể chuyển hóa lẫn nhau."
+  ], "C");
+  Q("antt", "Anh (Chị) cho biết văn kiện đại hội lần thứ mấy của Đảng đưa ra khái niệm an ninh phi truyền thống?", [
+    "Văn kiện Đại hội lần thứ X của Đảng.",
+    "Văn kiện Đại hội lần thứ XI của Đảng.",
+    "Văn kiện Đại hội lần thứ XII của Đảng.",
+    "Văn kiện Đại hội lần thứ XIII của Đảng."
+  ], "B");
+  Q("antt", "Anh (Chị) cho biết an ninh phi truyền thống đe dọa đến ai?", [
+    "Đe dọa trực tiếp đến sinh mệnh và đời sống của công dân của các nước trên thế giới.",
+    "Đe dọa đến tổ chức nhân quyền thế giới.",
+    "Đe dọa đến tổ chức phi chính phủ.",
+    "Đe dọa đến tổ chức văn hóa, khoa học, giáo dục của Liên Hiệp Quốc."
+  ], "A");
+  Q("antt", "Anh (Chị) cho biết một trong những nội dung của an ninh phi truyền thống là gì?", [
+    "Phân hóa giàu nghèo ngày càng gia tăng.",
+    "Cạn kiệt tài nguyên, ô nhiễm môi trường.",
+    "Xuất hiện các loại tệ nạn và tội phạm xã hội.",
+    "Gây ra những cuộc khủng hoảng kinh tế - xã hội."
+  ], "B");
+  Q("antt", "Anh (Chị) cho biết đâu không phải là vấn đề được đề cập an ninh phi truyền thống?", [
+    "Chiến tranh công nghệ cao.",
+    "Biến đổi khí hậu, thảm họa thiên tai.",
+    "Cạn kiệt tài nguyên.",
+    "Ô nhiễm môi trường, dịch bệnh."
+  ], "A");
+  Q("antt", "Anh (Chị) cho biết quá trình toàn cầu hóa quốc tế ảnh hưởng đến an ninh phi truyền thống như thế nào?", [
+    "Ngày càng thu hẹp hơn.",
+    "Ngày càng kiểm soát tốt hơn.",
+    "Ngày càng phức tạp hơn.",
+    "Ngày càng đậm nét hơn."
+  ], "D");
+  Q("antt", "Anh (Chị) cho biết “Tàn phá rừng diễn ra ở nhiều địa phương” là mối đe dọa an ninh phi truyền thống nào?", [
+    "Mối đe dọa từ an ninh kinh tế.",
+    "Mối đe dọa từ an ninh môi trường.",
+    "Mối đe dọa từ an ninh xã hội.",
+    "Mối đe dọa từ an ninh biến đổi khí hậu."
+  ], "B");
+  Q("antt", "Anh (Chị) cho biết để giải quyết các vấn đề của an ninh phi truyền thống là nhiệm vụ của ai?", [
+    "Của các nước công nghiệp phát triển.",
+    "Của toàn cầu.",
+    "Của lực lượng gìn giữ hòa bình thế giới.",
+    "Các nước kém phát triển."
+  ], "B");
+  Q("antt", "Anh (Chị) cho biết an ninh phi truyền thống được biểu hiện ở những phương diện nào?", [
+    "Phương diện có tính chất bạo lực.",
+    "Phương diện có tính chất phi bạo lực.",
+    "Phương diện có tính chất bạo lực và phương diện có tính chất phi bạo lực.",
+    "Biểu hiện ở mọi mặt, mọi lĩnh vực của đời sống xã hội."
+  ], "C");
+  Q("antt", "Anh (Chị) cho biết đâu là ảnh hưởng của an ninh phi truyền thống ở Việt Nam?", [
+    "Tác động đến độc lập, chủ quyền và an ninh quốc gia.",
+    "Ảnh hưởng đến thể chế chính trị.",
+    "Tác động đến việc giữ gìn và phát huy bản sắc văn hóa dân tộc.",
+    "Tất cả đều đúng."
+  ], "D");
+  Q("antt", "Anh (Chị) cho biết những thách thức của an ninh phi truyền thống trong sự nghiệp xây dựng và bảo vệ Tổ quốc ở nước ta hiện nay là gì?", [
+    "Làm suy giảm sức mạnh quốc phòng của đất nước.",
+    "Gây mất ổn định của quốc gia.",
+    "Tác động hình thành nguy cơ xung đột và chiến tranh.",
+    "Tất cả đều đúng."
+  ], "D");
+  Q("antt", "Anh (Chị) cho biết thách thức của an ninh phi truyền thống đối với lĩnh vực quốc phòng, an ninh là gì?", [
+    "Đe dọa đến an ninh chính trị đất nước.",
+    "Đe dọa trực tiếp đến quốc phòng, an ninh.",
+    "Cản trở đến xây dựng nền quốc phòng toàn dân.",
+    "Cản trở đến quá trình xây dựng quân đội trong tình hình mới."
+  ], "A");
+  Q("antt", "Anh (Chị) cho biết an ninh phi truyền thống thường đe dọa đến những quốc gia nào trên thế giới?", [
+    "Các nước nghèo kém phát triển.",
+    "Các nước đang phát triển.",
+    "Các nước phát triển.",
+    "Tất cả các quốc gia."
+  ], "D");
+  Q("antt", "Anh (Chị) cho biết cơ quan chức năng đã đề ra mấy giải pháp đấu tranh, phòng ngừa và ứng phó các mối đe dọa an ninh phi truyền thống ở nước ta hiện nay?", [
+    "3",
+    "4",
+    "5",
+    "6"
+  ], "C");
+  Q("antt", "Anh (Chị) cho biết để chủ động, tích cực phòng ngừa, ứng phó với các mối đe dọa an ninh phi truyền thống chúng ta phải làm gì?", [
+    "Tích cực đầu tư phát triển bền vững, chăm lo bảo vệ môi trường…",
+    "Phân loại từng lĩnh vực an ninh phi truyền thống.",
+    "Hoàn thiện hệ thống thể chế quản trị an ninh phi truyền thống.",
+    "Tất cả đều đúng."
+  ], "D");
+  Q("antt", "Anh (Chị) cho biết quá trình mở rộng và tăng cường hợp tác quốc tế trong phòng ngừa, kiểm soát và ứng phó với các mối đe dọa an ninh phi truyền thống chúng ta dựa trên cơ chế nào?", [
+    "Đôi bên cùng có lợi.",
+    "Đôi bên cùng tồn tại.",
+    "Song phương, đa phương, đa dạng và linh hoạt.",
+    "Đôi bên cùng phát triển."
+  ], "C");
+  Q("antt", "Một trong các giải pháp ứng phó với các mối đe dọa an ninh phi truyền thống ở Việt Nam là gì?", [
+    "Huy động nguồn lực Nhà nước để ứng phó các mối đe dọa an ninh phi truyền thống.",
+    "Huy động nguồn lực xã hội hóa để ứng phó các mối đe dọa an ninh phi truyền thống.",
+    "Huy động nguồn lực nước ngoài để ứng phó các mối đe dọa an ninh phi truyền thống.",
+    "Huy động nguồn lực tài chính bằng nhiều kênh khác nhau ứng phó các mối đe dọa an ninh phi truyền thống."
+  ], "D");
+  Q("antt", "Anh (Chị) cho biết ảnh hưởng của an ninh phi truyền thống đến môi trường sinh thái là gì?", [
+    "Cạn kiệt tài nguyên, khan hiếm nguồn nước sạch.",
+    "Biến đổi khí hậu, nước biển dâng.",
+    "Ô nhiễm nguồn nước, ô nhiễm không khí…",
+    "Tất cả đều đúng"
+  ], "D");
+  Q("antt", "Một trong các giải pháp ứng phó với các mối đe dọa an ninh phi truyền thống ở Việt Nam là gì?", [
+    "Nâng cao nhận thức của cả hệ thống chính trị và của toàn dân về các mối đe dọa an ninh phi truyền thống.",
+    "Nâng cao nhận thức của cả hệ thống chính trị về các mối đe dọa an ninh phi truyền thống và an ninh truyền thống.",
+    "Nâng cao nhận thức của cả hệ thống chính trị về các mối đe dọa an ninh phi truyền thống.",
+    "Nâng cao nhận thức của toàn quân về các mối đe dọa an ninh phi truyền thống."
+  ], "A");
+
+  /* ================= CHỦ QUYỀN VIỆT NAM ĐỐI VỚI VÙNG ĐẤT TÂY NAM BỘ ================= */
+  Q("tnb", "Anh (chị) cho biết vùng đất Tây Nam Bộ có vị trí chiến lược quan trọng về những mặt nào?", [
+    "Kinh tế, quốc phòng, an ninh và đối ngoại",
+    "Chính trị, kinh tế",
+    "Quốc phòng, an ninh và đối ngoại",
+    "Chính trị, kinh tế, quốc phòng, an ninh và đối ngoại"
+  ], "D");
+  Q("tnb", "Anh (chị) cho biết vùng đất Tây Nam Bộ hiện nay có bao nhiêu tỉnh, thành phố?", [
+    "11 tỉnh và 2 thành phố",
+    "12 tỉnh và 1 thành phố",
+    "13 tỉnh và 2 thành phố",
+    "14 tỉnh và 1 thành phố"
+  ], "B");
+  Q("tnb", "Anh (chị) cho biết những tỉnh nào của vùng đất Tây Nam Bộ có đường biên giới giáp với Vương quốc Campuchia?", [
+    "Long An, Đồng Tháp, An Giang",
+    "Long An, Đồng Tháp, An Giang, Hậu Giang",
+    "Đồng Tháp, An Giang, Kiên Giang, Trà Vinh",
+    "Long An, Đồng Tháp, An Giang, Kiên Giang"
+  ], "D");
+  Q("tnb", "Anh (chị) cho biết Tây Nam Bộ có bao nhiêu kilômét đường biên giới chung với Vương quốc Campuchia?", [
+    "409 km",
+    "544 km",
+    "565 km",
+    "403 km"
+  ], "A");
+  Q("tnb", "Anh (chị) cho biết trước khi trở thành lãnh thổ của Việt Nam, vùng đất Tây Nam Bộ do vương quốc nào quản lý?", [
+    "Vương quốc Phù Nam",
+    "Vương quốc Campuchia",
+    "Vương quốc Chân Lạp",
+    "Vương quốc Mã Lai"
+  ], "A");
+  Q("tnb", "Anh (chị) cho biết nền văn hóa nào là đặc trưng của Vương quốc Phù Nam?", [
+    "Văn hóa Ăng Co",
+    "Văn hóa Óc Eo",
+    "Văn hóa Sa Huỳnh",
+    "Văn hóa Đông Sơn"
+  ], "B");
+  Q("tnb", "Anh (chị) cho biết vì sao gần 10 thế kỷ (từ thế kỷ VII – XVI) vùng đất Tây Nam Bộ là vùng đất hoang sơ, chưa có sự quản lý của nước Chân Lạp?", [
+    "Vì đây là vùng đất hoang sơ chưa có điều kiện khai thác",
+    "Vì không có hiệu quả kinh tế",
+    "Vì đây là vùng đất còn ngập nước, thú dữ nhiều, trình độ sản xuất còn thấp kém, manh mún, lại đối phó với quân Xiêm ở phía Tây",
+    "Tất cả đều sai"
+  ], "C");
+  Q("tnb", "Anh (chị) cho biết Vương quốc Phù Nam và nước Chân Lạp có nền văn hóa như thế nào?", [
+    "Giống nhau",
+    "Khác nhau",
+    "Đồng nhất một phần",
+    "Tất cả đều đúng"
+  ], "B");
+  Q("tnb", "Anh (chị) cho biết Nguyễn Hữu Cảnh có công gì đối với vùng đất Nam Bộ nói chung và Tây Nam Bộ nói riêng?", [
+    "Thiết lập đơn vị hành chính, lập thôn, xã; đặt chức giám quân, cai bộ và ký lục để cai trị.",
+    "Chỉ huy mọi người khai hoang",
+    "Thực hiện giao thương với các nước",
+    "Cho lập sổ địa bạ"
+  ], "A");
+  Q("tnb", "Anh (chị) cho biết đến năm bao nhiêu thì việc xác lập chủ quyền của Việt Nam đối với vùng đất Tây Nam Bộ được hoàn thành?", [
+    "Năm 1757",
+    "Năm 1758",
+    "Năm 1759",
+    "Năm 1760"
+  ], "C");
+  Q("tnb", "Anh (chị) cho biết từ khi Đảng Cộng sản Việt Nam ra đời, dưới sự lãnh đạo của Đảng thì vùng đất Tây Nam Bộ như thế nào?", [
+    "Ngày càng phát triển",
+    "Ngày càng hưng thịnh",
+    "Ngày càng thắng lợi",
+    "Ngày càng sung túc"
+  ], "C");
+  Q("tnb", "Anh (chị) cho biết người nào có công lớn nhất trong quá trình chinh phục vùng đất Tây Nam Bộ?", [
+    "Người Khơme",
+    "Người Việt",
+    "Người Chăm",
+    "Người Hoa"
+  ], "B");
+  Q("tnb", "Anh (chị) cho biết những cơ sở pháp lý nào khẳng định chủ quyền của Việt Nam đối với vùng đất Tây Nam Bộ?", [
+    "Hiệp ước giữa An Nam - Xiêm - Cao Miên ký tháng 12 năm 1845",
+    "Hiệp ước Việt - Xiêm ký năm 1847",
+    "Hiệp ước Xiêm - Cao Miên ký năm 1863…",
+    "Tất cả đều đúng"
+  ], "D");
+  Q("tnb", "Anh (chị) cho biết có bao nhiêu tổ chức hoạt động chống phá chủ quyền của Việt Nam đối với vùng đất Tây Nam Bộ?", [
+    "3",
+    "4",
+    "5",
+    "6"
+  ], "B");
+  Q("tnb", "Anh (chị) cho biết nội dung cơ bản trong âm mưu, thủ đoạn chống phá chủ quyền của Việt Nam đối với vùng đất Tây Nam Bộ của các thế lực thù địch là gì?", [
+    "Đòi chủ quyền cho tộc người Khơme ở vùng đất Tây Nam Bộ.",
+    "Tạo tâm lý hoang mang cho các dân tộc đang sinh sống ở đây.",
+    "Gây khó khăn cho Việt Nam trong quá trình hội nhập quốc tế.",
+    "Ảnh hưởng ngoại giao giữa Việt Nam và Campuchia."
+  ], "A");
+  Q("tnb", "Anh (chị) cho biết quan điểm của Đảng và Nhà nước ta về chủ quyền của Việt Nam đối với vùng đất Tây Nam Bộ?", [
+    "Kiên quyết đấu tranh làm thất bại âm mưu, thủ đoạn của các thế lực thù địch, cơ hội, phản động nhằm kích động ly khai dân tộc…",
+    "Bảo vệ vững chắc độc lập, chủ quyền, toàn vẹn lãnh thổ của Tổ quốc, trong đó có vùng đất Tây Nam Bộ.",
+    "Giữ vững môi trường hòa bình, ổn định để phát triển đất nước.",
+    "Tất cả đều đúng"
+  ], "D");
+  Q("tnb", "Anh (chị) cho biết trách nhiệm của bản thân đối với vùng đất Tây Nam Bộ là gì?", [
+    "Tin tưởng tuyệt đối vào quan điểm của Đảng và Nhà nước ta trong giải quyết vấn đề chủ quyền của Việt Nam đối với vùng đất Tây Nam Bộ là hoàn toàn đúng đắn, có cơ sở khoa học.",
+    "Tuyên truyền, giáo dục cho bạn bè, người thân và nhân dân ở địa phương nhận thức sâu sắc vùng đất Tây Nam Bộ là của Việt Nam.",
+    "Đề cao cảnh giác, kiên quyết phản bác những luận điệu xuyên tạc của các thế lực thù địch về chủ quyền của Việt Nam đối với vùng đất Tây Nam Bộ.",
+    "Tất cả đều đúng"
+  ], "D");
+  Q("tnb", "Anh (chị) cho biết chúa Nguyễn Phúc Nguyên chính thức yêu cầu triều đình Chân Lạp để cho dân Việt mở rộng địa bàn khai phá trên những vùng đất thưa dân và dễ quản lý vào năm nào sau đây?", [
+    "1634",
+    "1623",
+    "1721",
+    "1624"
+  ], "B");
+  Q("tnb", "Anh (chị) cho biết ai đã được Triều đình nhà Nguyễn giao nhiệm vụ chỉ huy đào kênh Thoại Hà và kênh Vĩnh Tế?", [
+    "Nguyễn Hữu Cảnh",
+    "Nguyễn Văn Thoại",
+    "Nguyễn Phúc Chu",
+    "Nguyễn Phúc Khoát"
+  ], "B");
+  Q("tnb", "Anh (chị) cho biết từ năm 1732 đến năm 1759 các đời vua Chân Lạp đã nhiều lần tự nguyện cắt đất trao cho chúa Nguyễn vì lý do gì sau đây?", [
+    "Chúa Nguyễn đòi hỏi phải chia đất",
+    "Chúa Nguyễn đem quân đánh chiếm",
+    "Các đời vua Chân Lạp bán đất cho chúa Nguyễn",
+    "Do tình hình nội bộ phức tạp, các đời vua Chân Lạp đã nhiều lần tự nguyện cắt đất trao cho chúa Nguyễn để đền ơn dẹp loạn, cứu giúp lúc hoạn nạn"
+  ], "D");
+  Q("tnb", "Anh (chị) cho biết nhà nước Phù Nam từng tồn tại ở khu vực hạ lưu và châu thổ sông Mê Kông trong khoảng thế kỉ nào?", [
+    "Giai đoạn từ thế kỷ II đến thế kỷ VII",
+    "Giai đoạn từ thế kỷ III đến thế kỷ VII",
+    "Giai đoạn từ thế kỷ I đến thế kỷ VII",
+    "Giai đoạn từ thế kỷ I đến thế kỷ VIII"
+  ], "C");
+  Q("tnb", "Anh (chị) hãy cho biết vùng đất Tây Nam Bộ có đường bờ biển dài bao nhiêu kilômét?", [
+    "723",
+    "733",
+    "743",
+    "753"
+  ], "C");
+  Q("tnb", "Anh (chị) hãy cho biết Vương quốc Phù Nam bị Vương quốc Chân Lạp thôn tính và thuộc về Vương quốc Chân Lạp trong khoảng thời gian nào?", [
+    "Từ thế kỷ VI đến thế kỷ XVI",
+    "Từ thế kỷ VII đến thế kỷ XVI",
+    "Từ thế kỷ VIII đến thế kỷ XVI",
+    "Cả ba đáp án trên đều sai"
+  ], "B");
+  Q("tnb", "Anh (chị) hãy cho biết cơ sở lịch sử để khẳng định chủ quyền của Việt Nam đối với vùng đất Tây Nam Bộ?", [
+    "Căn cứ ghi chép Thư tịch cổ Trung Quốc",
+    "Từ thế kỷ XVI, chủ quyền thực tế của Việt Nam đối với vùng đất Tây Nam Bộ được xác lập.",
+    "Căn cứ kết quả khảo cổ học xác định di chỉ về mặt văn hóa và lịch sử hình thành cộng đồng cư dân trên vùng đất Tây Nam Bộ",
+    "Cả ba đáp án trên đều đúng"
+  ], "D");
+  Q("tnb", "Anh (chị) hãy cho biết chủ quyền thực tế của Việt Nam đối với vùng đất Tây Nam Bộ được xác lập thời gian nào?", [
+    "Từ thế kỷ XVI",
+    "Từ thế kỷ XVII",
+    "Từ thế kỷ XVIII",
+    "Từ thế kỷ XIX"
+  ], "A");
+  Q("tnb", "Anh (chị) hãy cho biết sinh viên có trách nhiệm như thế nào trong đấu tranh làm thất bại âm mưu, thủ đoạn của các thế lực thù địch chống phá chủ quyền của Việt Nam đối với vùng đất Tây Nam Bộ?", [
+    "Nhận thức sâu sắc những nội dung cơ bản chủ quyền của Việt Nam đối với vùng đất Tây Nam Bộ.",
+    "Tuyên truyền, giáo dục cho bạn bè, người thân và nhân dân ở địa phương nhận thức sâu sắc vùng đất Tây Nam Bộ là của Việt Nam",
+    "Thực hiện đoàn kết các dân tộc anh em, chống phân biệt, kỳ thị với bà con dân tộc thiểu số, nhất là đồng bào dân tộc Khơme ở vùng đất Tây Nam Bộ.",
+    "Tất cả các ý trên đều đúng"
+  ], "D");
+  Q("tnb", "Anh (chị) hãy cho biết đâu là tiềm năng, thế mạnh của vùng đất Tây Nam bộ?", [
+    "Tiềm năng, thế mạnh về phát triển nông nghiệp.",
+    "Tiềm năng, thế mạnh về đánh bắt và nuôi trồng thủy, hải sản",
+    "Tiềm năng, thế mạnh về phát triển công nghiệp nặng",
+    "Cả ý A và ý B đều đúng"
+  ], "D");
 
   var D = window.QPAN_DATA || (window.QPAN_DATA = { topics: [], bank: [] });
   TOPICS.forEach(function (t) { t.module = "hp2"; D.topics.push(t); });
