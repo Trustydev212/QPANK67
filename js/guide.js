@@ -119,11 +119,15 @@ window.QPAN_GUIDE = {
         { t: "4 tiềm lực", d: "Chính trị tinh thần, kinh tế, khoa học công nghệ, quân sự an ninh. Mẹo nhớ: “Chính – Kinh – Khoa – Quân”." },
         { t: "Tiềm lực là gì", d: "Là khả năng CÓ THỂ HUY ĐỘNG (hoặc khai thác) để tạo sức mạnh. Đề hay đổi thành “đã huy động”." },
         { t: "Lực lượng QP-AN", d: "Con người, tổ chức, cơ sở vật chất và tài chính. Gồm lực lượng chính trị và lực lượng vũ trang." },
-        { t: "3 biện pháp chính", d: "Thường xuyên giáo dục QP-AN; Đảng lãnh đạo, Nhà nước quản lý, dân thực hiện; nâng cao ý thức công dân của sinh viên." }
+        { t: "3 biện pháp chính", d: "Thường xuyên giáo dục QP-AN; Đảng lãnh đạo, Nhà nước quản lý, dân thực hiện; nâng cao ý thức công dân của sinh viên." },
+        { t: "Bẫy “Cả 3 đáp án trên”", d: "Hơn nửa cả khóa sai ở đây. CHỌN CẢ 3: an ninh nhân dân là gì; sức mạnh tổng hợp; nội dung bảo vệ độc lập, chủ quyền; bảo vệ Đảng, Nhà nước, chế độ; giữ ổn định chính trị; nội dung tiềm lực chính trị tinh thần; nội dung thế trận. CHỈ MỘT Ý: nền QPTD là gì; mục đích duy nhất; bảo vệ lợi ích quốc gia dân tộc; bảo vệ nền văn hóa; khái niệm và nội dung tiềm lực kinh tế; tiềm lực KH-CN; cả 3 câu biện pháp chính." }
       ],
       confuse: [
         { a: "QPTD–ANND: QUAN TRỌNG, THEN CHỐT", b: "Bảo vệ Tổ quốc: TRỌNG YẾU, THƯỜNG XUYÊN", tip: "Xây dựng nền QP là then chốt. Nhiệm vụ bảo vệ Tổ quốc là trọng yếu, làm thường xuyên." },
-        { a: "Tiềm lực (sức mạnh có thể huy động)", b: "Thế trận (cách tổ chức, bố trí sức mạnh)", tip: "Tiềm lực là có gì. Thế trận là đặt ở đâu, xếp thế nào." }
+        { a: "Tiềm lực (sức mạnh có thể huy động)", b: "Thế trận (cách tổ chức, bố trí sức mạnh)", tip: "Tiềm lực là có gì. Thế trận là đặt ở đâu, xếp thế nào." },
+        { a: "Bảo vệ độc lập, Đảng – chế độ, ổn định chính trị: CẢ 3", b: "Bảo vệ lợi ích quốc gia dân tộc, nền văn hóa: MỘT Ý", tip: "Lợi ích quốc gia: chọn ý “vị thế, uy tín… kiên quyết đấu tranh”, vì “bảo vệ tổ chức Đảng, chính quyền” thuộc câu bảo vệ chế độ." },
+        { a: "Tiềm lực chính trị tinh thần (nội dung): CẢ 3", b: "Tiềm lực kinh tế, KH-CN: MỘT Ý", tip: "Kinh tế: “có kế hoạch chuyển sản xuất từ thời bình sang thời chiến”. KH-CN: “huy động TỔNG LỰC, KH quân sự làm NÒNG CỐT”. Khái niệm tiềm lực: “CÓ THỂ huy động”, không có “quân sự, vũ khí”." },
+        { a: "Biện pháp chính (không ghi chú): giáo dục QP-AN", b: "(về lãnh đạo, quản lý): Đảng lãnh đạo · (về ý thức công dân): ý thức sinh viên", tip: "Ba câu biện pháp chính hỏi tách từng vế, nên không bao giờ chọn “Cả 3”." }
       ]
     },
     pt: {
