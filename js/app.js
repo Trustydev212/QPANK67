@@ -70,7 +70,38 @@
     if (name.length < 2) return "Tên cần ít nhất 2 ký tự.";
     if (name.length > 24) return "Tên tối đa 24 ký tự.";
     if (!/[\p{L}\p{N}]/u.test(name)) return "Tên cần có chữ hoặc số.";
+    if (isBadName(name)) return "Tên có từ ngữ không phù hợp. Hãy đặt tên khác nhé.";
     return "";
+  }
+
+  /* Bộ lọc tên tục / phản cảm. Cùng danh sách với server/names.sql: sửa một bên thì sửa cả bên kia.
+   * Chỉ chặn nguyên từ (không chặn "Lợn", "Du", "Đèo"...), vì bỏ dấu tiếng Việt dễ trùng tên thật. */
+  var BAD_WORDS = ["lồn", "lìn", "loz", "buồi", "cặc", "cặk", "địt", "đjt", "djt", "dit", "đụ", "đĩ", "đéo", "dái", "cứt", "nứng",
+    "đm", "đmm", "dm", "dmm", "đcm", "dcm", "đkm", "dkm", "cđm", "cdm", "vcl", "vkl", "vl", "cl", "clm", "cmm", "dume", "ditme", "djtme",
+    "fuck", "fck", "fuk", "shit", "bitch", "dick", "pussy", "cunt", "porn", "sex", "xxx", "nigga", "nigger", "hitler", "epstein", "kimochi", "yamete", "yamate"];
+  var BAD_PHRASES = ["mẹ mày", "má mày", "chó đẻ", "óc chó", "bú cu", "đụ má", "địt mẹ", "cái lồn", "con cặc", "dit me", "du ma", "oc cho", "cho de", "bu cu", "cai lon", "a sục", "trứng dái"];
+  var BAD_INSIDE = ["lồn", "buồi", "cặc", "địt", "fuck", "shit", "bitch", "pussy", "nigg", "hitler", "epstein", "ditme", "djtme", "cailon", "occho"];
+  function deaccent(s) { return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d"); }
+  function isBadName(name) {
+    // Bỏ ký tự chèn để lách (l.ồ.n, l_ồ_n), gộp chữ lặp (lồnnn), đổi số thành chữ (sh1t, l0n).
+    var t = String(name || "").toLowerCase().normalize("NFC")
+      .replace(/[0@]/g, "o").replace(/1/g, "i").replace(/3/g, "e").replace(/\$/g, "s")
+      .replace(/[^\p{L}\p{N}\s]/gu, "").replace(/(\p{L})\1+/gu, "$1").replace(/\s+/g, " ").trim();
+    var words = t.split(" "), plain = deaccent(t), pwords = plain.split(" ");
+    var squash = t.replace(/ /g, ""), psquash = plain.replace(/ /g, "");
+    for (var i = 0; i < BAD_WORDS.length; i++) {
+      var w = BAD_WORDS[i];
+      if (words.indexOf(w) >= 0 || (w === deaccent(w) && pwords.indexOf(w) >= 0)) return true;
+    }
+    for (i = 0; i < BAD_PHRASES.length; i++) {
+      var ph = BAD_PHRASES[i];
+      if ((" " + t + " ").indexOf(" " + ph + " ") >= 0 || (ph === deaccent(ph) && (" " + plain + " ").indexOf(" " + ph + " ") >= 0)) return true;
+    }
+    for (i = 0; i < BAD_INSIDE.length; i++) {
+      var b = BAD_INSIDE[i];
+      if (squash.indexOf(b) >= 0 || (b === deaccent(b) && psquash.indexOf(b) >= 0)) return true;
+    }
+    return false;
   }
 
   /* Safe storage: falls back to memory if localStorage is blocked (private mode, quota). */
@@ -310,6 +341,7 @@
     });
   }
   bindNameField($("#nameInput"), $("#nameHint"));
+  var keepId = null;
 
   on("#nameForm", "submit", function (e) {
     e.preventDefault();
@@ -324,7 +356,7 @@
       buzz(60);
       return;
     }
-    player = { name: name, id: (player && player.id) || ("p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7)) };
+    player = { name: name, id: (player && player.id) || keepId || ("p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7)) };
     Store.set(KEYS.player, player);
     input.blur();
     show("home");
@@ -2539,7 +2571,12 @@
   window.addEventListener("error", function (e) { console.error("[QPAN]", e.message); });
 
   if (player && player.name && !validateName(player.name)) show("home");
-  else { player = null; show("onboarding"); }
+  else {
+    var badOld = player && player.name && isBadName(player.name);
+    keepId = player && player.id;
+    player = null; show("onboarding");
+    if (badOld) { $("#nameHint").textContent = "Tên cũ có từ ngữ không phù hợp. Hãy đặt tên khác, tiến độ học vẫn được giữ."; $("#nameHint").classList.add("is-error"); }
+  }
   (function () {
     var lv = validRun(Store.get(KEYS.live, null));
     if (player && lv && Date.now() - (lv.savedAt || 0) < LIVE_TTL) resumeRun(lv, true);
