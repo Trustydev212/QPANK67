@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SQL Chặn tên tục</title><meta name="robots" content="noindex">
+<style>body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#0e1612;color:#e8efe9;padding:16px}
+button{position:sticky;top:8px;width:100%;min-height:52px;border:0;border-radius:14px;background:#3fae6a;color:#06140b;font:700 17px system-ui;margin-bottom:12px}
+pre{white-space:pre-wrap;word-break:break-word;font-size:12px;background:#17221b;padding:12px;border-radius:12px}</style></head>
+<body><button id="b" type="button">Sao chép toàn bộ SQL</button><pre id="s">-- QPAN Quiz: chặn tên tục / phản cảm trên bảng xếp hạng và bảng trực nhật.
+-- Chạy một lần trong Supabase &gt; SQL Editor (sau supabase.sql và duty.sql). Chạy lại nhiều lần vẫn an toàn.
+-- Danh sách từ giống js/app.js (BAD_WORDS, BAD_PHRASES, BAD_INSIDE): sửa một bên thì sửa cả bên kia.
+-- Tên bị chặn được đổi thành &quot;Chiến sĩ XXXX&quot; (4 ký tự cuối mã người chơi); điểm và tiến độ giữ nguyên.
+
+create or replace function public.is_bad_name(p_name text) returns boolean
+language plpgsql immutable
+set search_path = public
+as $$
+declare
+  t text; plain text; sq text; psq text; w text;
+  v_from constant text := &#x27;àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ&#x27;;
+  v_to   constant text := &#x27;aaaaaaaaaaaaaaaaaeeeeeeeeeeeiiiiiooooooooooooooooouuuuuuuuuuuyyyyyd&#x27;;
+  bad_words text[] := array[&#x27;lồn&#x27;,&#x27;lìn&#x27;,&#x27;loz&#x27;,&#x27;buồi&#x27;,&#x27;cặc&#x27;,&#x27;cặk&#x27;,&#x27;địt&#x27;,&#x27;đjt&#x27;,&#x27;djt&#x27;,&#x27;dit&#x27;,&#x27;đụ&#x27;,&#x27;đĩ&#x27;,&#x27;đéo&#x27;,&#x27;dái&#x27;,&#x27;cứt&#x27;,&#x27;nứng&#x27;,
+    &#x27;đm&#x27;,&#x27;đmm&#x27;,&#x27;dm&#x27;,&#x27;dmm&#x27;,&#x27;đcm&#x27;,&#x27;dcm&#x27;,&#x27;đkm&#x27;,&#x27;dkm&#x27;,&#x27;cđm&#x27;,&#x27;cdm&#x27;,&#x27;vcl&#x27;,&#x27;vkl&#x27;,&#x27;vl&#x27;,&#x27;cl&#x27;,&#x27;clm&#x27;,&#x27;cmm&#x27;,&#x27;dume&#x27;,&#x27;ditme&#x27;,&#x27;djtme&#x27;,
+    &#x27;fuck&#x27;,&#x27;fck&#x27;,&#x27;fuk&#x27;,&#x27;shit&#x27;,&#x27;bitch&#x27;,&#x27;dick&#x27;,&#x27;pussy&#x27;,&#x27;cunt&#x27;,&#x27;porn&#x27;,&#x27;sex&#x27;,&#x27;xxx&#x27;,&#x27;nigga&#x27;,&#x27;nigger&#x27;,&#x27;hitler&#x27;,&#x27;epstein&#x27;,&#x27;kimochi&#x27;,&#x27;yamete&#x27;,&#x27;yamate&#x27;];
+  bad_phrases text[] := array[&#x27;mẹ mày&#x27;,&#x27;má mày&#x27;,&#x27;chó đẻ&#x27;,&#x27;óc chó&#x27;,&#x27;bú cu&#x27;,&#x27;đụ má&#x27;,&#x27;địt mẹ&#x27;,&#x27;cái lồn&#x27;,&#x27;con cặc&#x27;,
+    &#x27;dit me&#x27;,&#x27;du ma&#x27;,&#x27;oc cho&#x27;,&#x27;cho de&#x27;,&#x27;bu cu&#x27;,&#x27;cai lon&#x27;,&#x27;a sục&#x27;,&#x27;trứng dái&#x27;];
+  bad_inside text[] := array[&#x27;lồn&#x27;,&#x27;buồi&#x27;,&#x27;cặc&#x27;,&#x27;địt&#x27;,&#x27;fuck&#x27;,&#x27;shit&#x27;,&#x27;bitch&#x27;,&#x27;pussy&#x27;,&#x27;nigg&#x27;,&#x27;hitler&#x27;,&#x27;epstein&#x27;,&#x27;ditme&#x27;,&#x27;djtme&#x27;,&#x27;cailon&#x27;,&#x27;occho&#x27;];
+begin
+  if p_name is null then return false; end if;
+  -- Bỏ ký tự chèn để lách (l.ồ.n), gộp chữ lặp (lồnnn), đổi số thành chữ (sh1t, l0n) — giống app.
+  t := normalize(lower(p_name), NFC);
+  t := translate(t, &#x27;0@13$&#x27;, &#x27;ooies&#x27;);
+  t := regexp_replace(t, &#x27;[._*+,;:!?&#x27;&#x27;&quot;`~^|/\\()\[\]{}#%&amp;=&lt;&gt;-]&#x27;, &#x27;&#x27;, &#x27;g&#x27;);
+  t := regexp_replace(t, &#x27;(.)\1+&#x27;, &#x27;\1&#x27;, &#x27;g&#x27;);
+  t := btrim(regexp_replace(t, &#x27;\s+&#x27;, &#x27; &#x27;, &#x27;g&#x27;));
+  plain := translate(t, v_from, v_to);
+  sq := replace(t, &#x27; &#x27;, &#x27;&#x27;); psq := replace(plain, &#x27; &#x27;, &#x27;&#x27;);
+
+  foreach w in array bad_words loop
+    if w = any(string_to_array(t, &#x27; &#x27;)) then return true; end if;
+    if w = translate(w, v_from, v_to) and w = any(string_to_array(plain, &#x27; &#x27;)) then return true; end if;
+  end loop;
+  foreach w in array bad_phrases loop
+    if position(&#x27; &#x27; || w || &#x27; &#x27; in &#x27; &#x27; || t || &#x27; &#x27;) &gt; 0 then return true; end if;
+    if w = translate(w, v_from, v_to) and position(&#x27; &#x27; || w || &#x27; &#x27; in &#x27; &#x27; || plain || &#x27; &#x27;) &gt; 0 then return true; end if;
+  end loop;
+  foreach w in array bad_inside loop
+    if position(w in sq) &gt; 0 then return true; end if;
+    if w = translate(w, v_from, v_to) and position(w in psq) &gt; 0 then return true; end if;
+  end loop;
+  return false;
+end $$;
+
+create or replace function public.clean_player_name() returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  if public.is_bad_name(new.name) then
+    new.name := &#x27;Chiến sĩ &#x27; || upper(right(new.pid, 4));
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists scores_clean_name on public.scores;
+create trigger scores_clean_name before insert or update of name on public.scores
+  for each row execute function public.clean_player_name();
+
+drop trigger if exists duty_clean_name on public.duty;
+create trigger duty_clean_name before insert or update of name on public.duty
+  for each row execute function public.clean_player_name();
+
+-- Đổi luôn các tên tục đã có (trigger ở trên sẽ thay tên).
+update public.scores set name = name where public.is_bad_name(name);
+update public.duty   set name = name where public.is_bad_name(name);
+
+-- Xem lại các tên vừa đổi:
+select &#x27;duty&#x27; as bang, pid, name from public.duty where name like &#x27;Chiến sĩ %&#x27;
+union all
+select &#x27;scores&#x27;, pid, name from public.scores where name like &#x27;Chiến sĩ %&#x27;;
+</pre>
+<script>document.getElementById("b").onclick=function(){var t=document.getElementById("s").textContent,b=this;
+function ok(){b.textContent="Đã sao chép, dán vào Supabase SQL Editor"}
+if(navigator.clipboard)navigator.clipboard.writeText(t).then(ok,fb);else fb();
+function fb(){var a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();document.execCommand("copy");a.remove();ok()}}</script>
+</body></html>
