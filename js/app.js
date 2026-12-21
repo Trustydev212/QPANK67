@@ -116,7 +116,7 @@
       seen[key] = 1;
       var opts = q.options.map(function (o) { return String(o).trim(); });
       // Options that refer to other options by position must keep their order.
-      var fixed = opts.some(function (o) { return /^(cả|tất cả)\s/i.test(o); });
+      var fixed = opts.some(isAll);
       var ex = (window.QPAN_EXPLAIN || {})[q.id] || {};
       out.push({ id: q.id, topic: q.topic, q: q.q.trim(), options: opts, answer: idx, note: q.note || "", fixed: fixed,
         why: typeof ex.w === "string" ? ex.w : "", key: typeof ex.k === "string" ? ex.k : "",
@@ -775,7 +775,8 @@
    * Soi bẫy: the distractor that reads most like the right answer
    * ------------------------------------------------------------------ */
   var TRAP_MIN = 0.5;
-  function isAll(s) { return /^(cả|tất cả)\b/i.test(String(s || "").trim()); }
+  // "Cả A và B", "Tất cả…", "Đáp án A và B", "A, B đúng": options that point at other options by letter.
+  function isAll(s) { s = String(s || "").trim(); return /^(cả|tất cả)\s/i.test(s) || /^(đáp án\s+)?[A-D](\s*(,|và|hoặc)\s*[A-D])+\b/i.test(s); }
   function trapOf(q) {
     if (q._trap) return q._trap;
     var right = q.options[q.answer], best = -1, r = 0;
