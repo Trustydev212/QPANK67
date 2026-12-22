@@ -83,10 +83,14 @@
   var BAD_INSIDE = ["lồn", "buồi", "cặc", "địt", "fuck", "shit", "bitch", "pussy", "nigg", "hitler", "epstein", "ditme", "djtme", "cailon", "occho"];
   function deaccent(s) { return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d"); }
   function isBadName(name) {
-    // Bỏ ký tự chèn để lách (l.ồ.n, l_ồ_n), gộp chữ lặp (lồnnn), đổi số thành chữ (sh1t, l0n).
+    // Bỏ ký tự chèn để lách (l.ồ.n, l_ồ_n), đổi số thành chữ (sh1t, l0n). Xét cả bản gốc lẫn bản gộp chữ lặp (lồnnn),
+    // vì gộp chữ lặp làm mất từ có sẵn chữ đôi (nigg, xxx).
     var t = String(name || "").toLowerCase().normalize("NFC")
       .replace(/[0@]/g, "o").replace(/1/g, "i").replace(/3/g, "e").replace(/\$/g, "s")
-      .replace(/[^\p{L}\p{N}\s]/gu, "").replace(/(\p{L})\1+/gu, "$1").replace(/\s+/g, " ").trim();
+      .replace(/[^\p{L}\p{N}\s]/gu, "").replace(/\s+/g, " ").trim();
+    return badText(t) || badText(t.replace(/(\p{L})\1+/gu, "$1"));
+  }
+  function badText(t) {
     var words = t.split(" "), plain = deaccent(t), pwords = plain.split(" ");
     var squash = t.replace(/ /g, ""), psquash = plain.replace(/ /g, "");
     for (var i = 0; i < BAD_WORDS.length; i++) {

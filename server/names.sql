@@ -3,12 +3,12 @@
 -- Danh sách từ giống js/app.js (BAD_WORDS, BAD_PHRASES, BAD_INSIDE): sửa một bên thì sửa cả bên kia.
 -- Tên bị chặn được đổi thành "Chiến sĩ XXXX" (4 ký tự cuối mã người chơi); điểm và tiến độ giữ nguyên.
 
-create or replace function public.is_bad_name(p_name text) returns boolean
+create or replace function public.bad_name_text(t text) returns boolean
 language plpgsql immutable
 set search_path = public
 as $$
 declare
-  t text; plain text; sq text; psq text; w text;
+  plain text; sq text; psq text; w text;
   v_from constant text := 'àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ';
   v_to   constant text := 'aaaaaaaaaaaaaaaaaeeeeeeeeeeeiiiiiooooooooooooooooouuuuuuuuuuuyyyyyd';
   bad_words text[] := array['lồn','lìn','loz','buồi','cặc','cặk','địt','đjt','djt','dit','đụ','đĩ','đéo','dái','cứt','nứng',
@@ -18,16 +18,8 @@ declare
     'dit me','du ma','oc cho','cho de','bu cu','cai lon','a sục','trứng dái'];
   bad_inside text[] := array['lồn','buồi','cặc','địt','fuck','shit','bitch','pussy','nigg','hitler','epstein','ditme','djtme','cailon','occho'];
 begin
-  if p_name is null then return false; end if;
-  -- Bỏ ký tự chèn để lách (l.ồ.n), gộp chữ lặp (lồnnn), đổi số thành chữ (sh1t, l0n) — giống app.
-  t := normalize(lower(p_name), NFC);
-  t := translate(t, '0@13$', 'ooies');
-  t := regexp_replace(t, '[._*+,;:!?''"`~^|/\\()\[\]{}#%&=<>-]', '', 'g');
-  t := regexp_replace(t, '(.)\1+', '\1', 'g');
-  t := btrim(regexp_replace(t, '\s+', ' ', 'g'));
   plain := translate(t, v_from, v_to);
   sq := replace(t, ' ', ''); psq := replace(plain, ' ', '');
-
   foreach w in array bad_words loop
     if w = any(string_to_array(t, ' ')) then return true; end if;
     if w = translate(w, v_from, v_to) and w = any(string_to_array(plain, ' ')) then return true; end if;
@@ -41,6 +33,21 @@ begin
     if w = translate(w, v_from, v_to) and position(w in psq) > 0 then return true; end if;
   end loop;
   return false;
+end $$;
+
+create or replace function public.is_bad_name(p_name text) returns boolean
+language plpgsql immutable
+set search_path = public
+as $$
+declare t text;
+begin
+  if p_name is null then return false; end if;
+  -- Bỏ ký tự chèn để lách (l.ồ.n), đổi số thành chữ (sh1t, l0n) — giống app.
+  -- Xét cả bản gốc lẫn bản gộp chữ lặp (lồnnn), vì gộp làm mất từ có sẵn chữ đôi (nigg, xxx).
+  t := translate(normalize(lower(p_name), NFC), '0@13$', 'ooies');
+  t := regexp_replace(t, '[._*+,;:!?''"`~^|/\\()\[\]{}#%&=<>-]', '', 'g');
+  t := btrim(regexp_replace(t, '\s+', ' ', 'g'));
+  return public.bad_name_text(t) or public.bad_name_text(regexp_replace(t, '(.)\1+', '\1', 'g'));
 end $$;
 
 create or replace function public.clean_player_name() returns trigger

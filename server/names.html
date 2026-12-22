@@ -9,12 +9,12 @@ pre{white-space:pre-wrap;word-break:break-word;font-size:12px;background:#17221b
 -- Danh sách từ giống js/app.js (BAD_WORDS, BAD_PHRASES, BAD_INSIDE): sửa một bên thì sửa cả bên kia.
 -- Tên bị chặn được đổi thành &quot;Chiến sĩ XXXX&quot; (4 ký tự cuối mã người chơi); điểm và tiến độ giữ nguyên.
 
-create or replace function public.is_bad_name(p_name text) returns boolean
+create or replace function public.bad_name_text(t text) returns boolean
 language plpgsql immutable
 set search_path = public
 as $$
 declare
-  t text; plain text; sq text; psq text; w text;
+  plain text; sq text; psq text; w text;
   v_from constant text := &#x27;àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ&#x27;;
   v_to   constant text := &#x27;aaaaaaaaaaaaaaaaaeeeeeeeeeeeiiiiiooooooooooooooooouuuuuuuuuuuyyyyyd&#x27;;
   bad_words text[] := array[&#x27;lồn&#x27;,&#x27;lìn&#x27;,&#x27;loz&#x27;,&#x27;buồi&#x27;,&#x27;cặc&#x27;,&#x27;cặk&#x27;,&#x27;địt&#x27;,&#x27;đjt&#x27;,&#x27;djt&#x27;,&#x27;dit&#x27;,&#x27;đụ&#x27;,&#x27;đĩ&#x27;,&#x27;đéo&#x27;,&#x27;dái&#x27;,&#x27;cứt&#x27;,&#x27;nứng&#x27;,
@@ -24,16 +24,8 @@ declare
     &#x27;dit me&#x27;,&#x27;du ma&#x27;,&#x27;oc cho&#x27;,&#x27;cho de&#x27;,&#x27;bu cu&#x27;,&#x27;cai lon&#x27;,&#x27;a sục&#x27;,&#x27;trứng dái&#x27;];
   bad_inside text[] := array[&#x27;lồn&#x27;,&#x27;buồi&#x27;,&#x27;cặc&#x27;,&#x27;địt&#x27;,&#x27;fuck&#x27;,&#x27;shit&#x27;,&#x27;bitch&#x27;,&#x27;pussy&#x27;,&#x27;nigg&#x27;,&#x27;hitler&#x27;,&#x27;epstein&#x27;,&#x27;ditme&#x27;,&#x27;djtme&#x27;,&#x27;cailon&#x27;,&#x27;occho&#x27;];
 begin
-  if p_name is null then return false; end if;
-  -- Bỏ ký tự chèn để lách (l.ồ.n), gộp chữ lặp (lồnnn), đổi số thành chữ (sh1t, l0n) — giống app.
-  t := normalize(lower(p_name), NFC);
-  t := translate(t, &#x27;0@13$&#x27;, &#x27;ooies&#x27;);
-  t := regexp_replace(t, &#x27;[._*+,;:!?&#x27;&#x27;&quot;`~^|/\\()\[\]{}#%&amp;=&lt;&gt;-]&#x27;, &#x27;&#x27;, &#x27;g&#x27;);
-  t := regexp_replace(t, &#x27;(.)\1+&#x27;, &#x27;\1&#x27;, &#x27;g&#x27;);
-  t := btrim(regexp_replace(t, &#x27;\s+&#x27;, &#x27; &#x27;, &#x27;g&#x27;));
   plain := translate(t, v_from, v_to);
   sq := replace(t, &#x27; &#x27;, &#x27;&#x27;); psq := replace(plain, &#x27; &#x27;, &#x27;&#x27;);
-
   foreach w in array bad_words loop
     if w = any(string_to_array(t, &#x27; &#x27;)) then return true; end if;
     if w = translate(w, v_from, v_to) and w = any(string_to_array(plain, &#x27; &#x27;)) then return true; end if;
@@ -47,6 +39,21 @@ begin
     if w = translate(w, v_from, v_to) and position(w in psq) &gt; 0 then return true; end if;
   end loop;
   return false;
+end $$;
+
+create or replace function public.is_bad_name(p_name text) returns boolean
+language plpgsql immutable
+set search_path = public
+as $$
+declare t text;
+begin
+  if p_name is null then return false; end if;
+  -- Bỏ ký tự chèn để lách (l.ồ.n), đổi số thành chữ (sh1t, l0n) — giống app.
+  -- Xét cả bản gốc lẫn bản gộp chữ lặp (lồnnn), vì gộp làm mất từ có sẵn chữ đôi (nigg, xxx).
+  t := translate(normalize(lower(p_name), NFC), &#x27;0@13$&#x27;, &#x27;ooies&#x27;);
+  t := regexp_replace(t, &#x27;[._*+,;:!?&#x27;&#x27;&quot;`~^|/\\()\[\]{}#%&amp;=&lt;&gt;-]&#x27;, &#x27;&#x27;, &#x27;g&#x27;);
+  t := btrim(regexp_replace(t, &#x27;\s+&#x27;, &#x27; &#x27;, &#x27;g&#x27;));
+  return public.bad_name_text(t) or public.bad_name_text(regexp_replace(t, &#x27;(.)\1+&#x27;, &#x27;\1&#x27;, &#x27;g&#x27;));
 end $$;
 
 create or replace function public.clean_player_name() returns trigger
