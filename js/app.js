@@ -1080,9 +1080,11 @@
     var byId = {};
     ALL_BANK.forEach(function (q) { byId[q.id] = q; });
     var ok = true;
-    var qs = r.qs.map(function (s) {
+    var qs = r.qs.map(function (s, n) {
       var src = byId[s.id];
       if (!src || !s.order || s.order.length !== src.options.length) { ok = false; return null; }
+      // Bộ lưu từ bản cũ có thể đã xáo câu "A và B": câu chưa làm thì trả về thứ tự gốc.
+      if (src.fixed && r.mode !== "trap" && n >= r.i) s.order = src.options.map(function (_, i) { return i; });
       var q = { src: src, options: s.order.map(function (i) { return src.options[i]; }), answer: s.order.indexOf(src.answer) };
       for (var k in s) if (k !== "id") q[k] = s[k];
       return q;
